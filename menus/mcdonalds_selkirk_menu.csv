@@ -1,0 +1,110 @@
+category,name,price,description,status,hours
+Burgers & Sandwiches,Hamburger,0.00,,draft,11:00-21:30
+Burgers & Sandwiches,Cheeseburger,0.00,,draft,11:00-21:30
+Burgers & Sandwiches,Double Cheeseburger,0.00,,draft,11:00-21:30
+Burgers & Sandwiches,McDouble,0.00,,draft,11:00-21:30
+Burgers & Sandwiches,Big Mac,7.79,,draft,11:00-21:30
+Burgers & Sandwiches,Double Big Mac,10.39,,draft,11:00-21:30
+Burgers & Sandwiches,Big Mac (No Meat),6.29,,draft,11:00-21:30
+Burgers & Sandwiches,Quarter Pounder with Cheese,0.00,,draft,11:00-21:30
+Burgers & Sandwiches,Double Quarter Pounder with Cheese,0.00,,draft,11:00-21:30
+Burgers & Sandwiches,McChicken,0.00,,draft,11:00-21:30
+Burgers & Sandwiches,Junior Chicken,0.00,,draft,11:00-21:30
+Burgers & Sandwiches,Sweet Chili Junior Chicken,0.00,,draft,11:00-21:30
+Burgers & Sandwiches,Filet-O-Fish,0.00,,draft,11:00-21:30
+Burgers & Sandwiches,Double Filet-O-Fish,0.00,,draft,11:00-21:30
+Burgers & Sandwiches,McVeggie,0.00,,draft,11:00-21:30
+Extra Value Meals,Big Mac Extra Value Meal,14.19,,draft,11:00-21:30
+Extra Value Meals,Double Big Mac Extra Value Meal,16.59,,draft,11:00-21:30
+Extra Value Meals,Big Mac (No Meat) Extra Value Meal,12.39,,draft,11:00-21:30
+Extra Value Meals,Quarter Pounder with Cheese Extra Value Meal,0.00,,draft,11:00-21:30
+Extra Value Meals,Double Quarter Pounder with Cheese Extra Value Meal,0.00,,draft,11:00-21:30
+Extra Value Meals,McChicken Extra Value Meal,0.00,,draft,11:00-21:30
+Extra Value Meals,Double Cheeseburger Extra Value Meal,0.00,,draft,11:00-21:30
+Extra Value Meals,Double Filet-O-Fish Extra Value Meal,0.00,,draft,11:00-21:30
+Extra Value Meals,Sweet Chili Junior Chicken Extra Value Meal,0.00,,draft,11:00-21:30
+Extra Value Meals,6 McNuggets Extra Value Meal,0.00,,draft,11:00-21:30
+Extra Value Meals,10 McNuggets Extra Value Meal,17.39,,draft,11:00-21:30
+McValue Meals,McDouble McValue Meal,0.00,,draft,11:00-21:30
+McValue Meals,Junior Chicken McValue Meal,0.00,,draft,11:00-21:30
+McValue Snacks,Fruit & Fibre Muffin,2.89,,draft,
+McValue Snacks,Chocolate Brownie Muffin,2.89,,draft,
+McValue Snacks,Blueberry Muffin,2.89,,draft,
+McValue Snacks,Cranberry Orange Muffin,2.89,Now contains soy.,draft,
+McValue Snacks,Carrot Muffin,2.89,,draft,
+McValue Snacks,2 Baked Apple Pies,2.52,,draft,
+Chicken McNuggets,6 Chicken McNuggets,7.79,,draft,11:00-21:30
+Chicken McNuggets,10 Chicken McNuggets,11.19,,draft,11:00-21:30
+Chicken McNuggets,20 Chicken McNuggets (Serves 2),19.39,,draft,11:00-21:30
+Chicken McNuggets,40 Chicken McNuggets (Serves 4),23.69,,draft,11:00-21:30
+Chicken McNuggets,20 Chicken McNuggets Meal (Serves 2),24.49,,draft,11:00-21:30
+Chicken McNuggets,Extra Dipping Sauce,0.00,,draft,
+Bundles & Sharing,Family Bundle (Serves 3),25.79,,draft,11:00-21:30
+Bundles & Sharing,Value Bundle Meal (Serves 4),0.00,,draft,11:00-21:30
+Bundles & Sharing,Late Night Bundle (Serves 4),34.79,,draft,
+Sides & Snacks,World Famous Fries (Small),0.00,,draft,
+Sides & Snacks,World Famous Fries (Medium),0.00,,draft,
+Sides & Snacks,World Famous Fries (Large),0.00,,draft,
+Sides & Snacks,Who-Hash Bites,5.89,,draft,
+Sides & Snacks,Apple Slices,0.00,,draft,
+Sides & Snacks,Poutine,0.00,,draft,
+Sides & Snacks,Big Mac Sauce,0.00,,draft,
+Happy Meals,Happy Meal 4 McNuggets with Mini Fries,6.69,,draft,
+Happy Meals,Happy Meal 4 McNuggets with Small Fries,6.69,,draft,
+Happy Meals,Happy Meal Hamburger with Mini Fries,0.00,,draft,
+Happy Meals,Happy Meal Lettuce & Tomato Snack Wrap with Apple Slices,0.00,,draft,
+Happy Meals,Happy Meal Lettuce & Tomato Snack Wrap with Mini Fries,0.00,,draft,
+Happy Meals,Happy Meal Lettuce & Tomato Snack Wrap with Small Fries,0.00,,draft,
+Desserts & Treats,Regular Oreo McFlurry,5.89,,draft,
+Desserts & Treats,Regular Smarties McFlurry,5.89,,draft,
+Desserts & Treats,Regular Skor McFlurry,0.00,,draft,
+Desserts & Treats,Regular Cadbury Creme Egg McFlurry (seasonal),0.00,,draft,
+Desserts & Treats,Apple Pie,0.00,,draft,
+Desserts & Treats,Chocolate Chip Cookie,0.00,,draft,
+Cold Drinks,Soft Drink (Small),0.00,,draft,
+Cold Drinks,Soft Drink (Medium),0.00,,draft,
+Cold Drinks,Soft Drink (Large),0.00,,draft,
+Cold Drinks,Iced Tea (Medium),0.00,,draft,
+Cold Drinks,Orange Juice,0.00,,draft,
+Cold Drinks,Chocolate Milk,0.00,,draft,
+Cold Drinks,Bottled Water,0.00,,draft,
+Cold Drinks,Iced Coffee (Medium),0.00,,draft,
+Cold Drinks,Fruitopia Orange,1.94,,draft,
+Cold Drinks,Red Bull Energy Drink,4.99,,draft,
+Cold Drinks,Red Bull Zero Energy Drink,4.99,,draft,
+Cold Drinks,1% Milk Bottle,2.29,,draft,
+Cold Drinks,Red Bull Dragonberry Energizer,6.19,,draft,
+Cold Drinks,Red Bull Tropicberry Energizer,6.19,,draft,
+Hot Drinks,Americano,2.97,,draft,
+Hot Drinks,Espresso,1.71,,draft,
+Hot Drinks,Double Espresso,2.40,,draft,
+Hot Drinks,Long Espresso,2.40,,draft,
+Hot Drinks,Premium Roast Coffee,1.15,,draft,
+Hot Drinks,Premium Roast Decaf Coffee,1.15,,draft,
+Breakfast Sandwiches,Egg McMuffin,0.00,,draft,06:00-11:00
+Breakfast Sandwiches,Bacon 'N Egg McMuffin,0.00,,draft,06:00-11:00
+Breakfast Sandwiches,Sausage 'N Egg McMuffin,0.00,,draft,06:00-11:00
+Breakfast Sandwiches,Egg BLT McMuffin,0.00,,draft,06:00-11:00
+Breakfast Sandwiches,Mighty McMuffin,0.00,,draft,06:00-11:00
+Breakfast Sandwiches,Egg McMuffin Extra Value Meal,0.00,,draft,06:00-11:00
+Breakfast Sandwiches,Bacon 'N Egg McMuffin Extra Value Meal,0.00,,draft,06:00-11:00
+Breakfast Sandwiches,Sausage 'N Egg McMuffin Extra Value Meal,8.38,,draft,06:00-11:00
+Breakfast Sandwiches,Egg BLT McMuffin Extra Value Meal,0.00,,draft,06:00-11:00
+Breakfast Sandwiches,Sesame Sausage 'N Egg Bagel Extra Value Meal,8.95,,draft,06:00-11:00
+Breakfast Sandwiches,Plain Bacon 'N Egg Bagel,5.96,,draft,06:00-11:00
+Breakfast Sandwiches,Chicken McGriddle Extra Value Meal,5.75,,draft,06:00-11:00
+Breakfast Sandwiches,"Bacon, Egg & Cheese McGriddles Extra Value Meal",8.61,,draft,06:00-11:00
+Breakfast Sandwiches,Chicken McMuffin Extra Value Meal,5.75,,draft,06:00-11:00
+Breakfast Sandwiches,Sausage McMuffin McValue Meal,5.75,,draft,06:00-11:00
+Breakfast Sandwiches,Sausage McGriddles McValue Meal,5.75,,draft,06:00-11:00
+Breakfast Wraps & Burritos,Breakfast Burrito,3.67,,draft,06:00-11:00
+Breakfast Wraps & Burritos,2 Breakfast Burritos,6.19,,draft,06:00-11:00
+Breakfast Wraps & Burritos,Spicy Egg & Hash Brown Breakfast Wrap,5.62,,draft,06:00-11:00
+Breakfast Wraps & Burritos,Spicy Egg & Hash Brown Breakfast Wrap Extra Value Meal,8.61,,draft,06:00-11:00
+Breakfast Wraps & Burritos,"Sausage, Bacon & Egg Breakfast Wrap",6.89,,draft,06:00-11:00
+Breakfast Wraps & Burritos,"Sausage, Bacon & Egg Breakfast Wrap Extra Value Meal",9.87,,draft,06:00-11:00
+Breakfast Extras,Hotcakes,0.00,,draft,06:00-11:00
+Breakfast Extras,Hotcakes and Sausage,0.00,,draft,06:00-11:00
+Breakfast Extras,Hash Brown,0.00,,draft,06:00-11:00
+Muffins & McPops,Pick Your Own 6 Baked Muffins,9.76,,draft,
+Muffins & McPops,Pick Your Own 6 McPops,5.51,,draft,

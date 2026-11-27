@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DROP interactive demo</title>
+<style>
+:root{--bg:#f3f6f9;--card:#fff;--ink:#0b121b;--mute:#5b6b7a;--line:#d9e2ea;--brand:#0a78b8;--green:#17803a;--warn:#c62828;--btn:linear-gradient(135deg,#19b8ff,#2563eb);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070b10;--card:#11171f;--ink:#f4f8fb;--mute:#8a9aab;--line:#212c38;--brand:#19b8ff;--green:#5df06a;--warn:#ff6b6b}}
+:root[data-theme="dark"]{--bg:#070b10;--card:#11171f;--ink:#f4f8fb;--mute:#8a9aab;--line:#212c38;--brand:#19b8ff;--green:#5df06a;--warn:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700}
+header img{width:32px;height:32px}
+header .tag{margin-left:auto;font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+main{max-width:640px;margin:0 auto;padding:12px 16px 40px}
+.banner{font-size:13px;color:var(--mute);margin:4px 0 10px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:10px 4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--btn);color:#fff;border-color:transparent}
+.hint{background:var(--card);border:1px solid var(--brand);color:var(--ink);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+.hint b{color:var(--brand)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.card.alert{border:2px solid var(--warn);animation:p 1s infinite}
+@keyframes p{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--warn) 28%,transparent)}}
+.row{display:flex;gap:10px;align-items:center}.row>.g{flex:1}
+.mute{color:var(--mute);font-size:14px}.big{font-size:30px;font-weight:800;color:var(--green)}
+button.b{width:100%;padding:13px;border:0;border-radius:10px;background:var(--btn);color:#fff;font:inherit;font-weight:700;cursor:pointer;margin-top:8px}
+button.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button.no{background:var(--card);color:var(--warn);border:1px solid var(--warn)}
+button.q{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.line{display:flex;justify-content:space-between;padding:3px 0}.line.t{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:800}
+.dots{display:flex;gap:6px;margin:8px 0}.dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--green)}
+svg{width:100%;height:84px;margin-top:6px}
+</style></head>
+<body>
+<header><img src="data:image/png;base64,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" alt="DROP logo"><span>DROP</span><span class="tag">Interactive demo</span></header>
+<main>
+<p class="banner">Sample data only. Nothing here is connected to the live system. Tap through one order, start to finish. Then try the Restaurant tab’s price check and the Admin tab’s rush button.</p>
+<div class="tabs" id="tabs"></div>
+<div class="hint" id="hint"></div>
+<div id="view"></div>
+</main>
+<script>
+const M=[{id:"b",n:"Classic Burger",d:"Beef patty, cheddar, house sauce",p:1299},{id:"f",n:"Fries",d:"Crispy, salted",p:499},{id:"s",n:"Chocolate Shake",d:"",p:649}];
+const $=s=>document.querySelector(s), money=c=>"$"+(c/100).toFixed(2);
+let S;
+function reset(){S={tab:"c",cart:{b:1,f:1,s:1},st:"cart",pts:0,t:120,msg:"",pass:0,hist:[],busy:false,drafts:[{n:"Quarter Pounder with Cheese",p:9.42},{n:"McChicken",p:6.89},{n:"Hash Brown",p:0}],live:[]}}
+function calc(){
+  const sub=M.reduce((a,m)=>a+m.p*(S.cart[m.id]||0),0), deliv=519, svc=Math.round(sub*0.12), small=sub>0&&sub<1200?160:0, tip=400;
+  const total=sub+deliv+svc+small+tip, comm=Math.round(sub*0.16), card=Math.round(total*0.029+30);
+  return {sub,deliv,svc,small,tip,total,comm,resto:sub-comm,driver:900,card,net:deliv+svc+small+comm-500-card};
+}
+const HINTS={cart:["c","<b>Customer:</b> choose items and place the order."],placed:["r","<b>Restaurant:</b> the alarm is ringing. Accept the order."],accepted:["d","<b>Driver:</b> the nearest driver gets 120 seconds to accept."],assigned:["d","<b>Driver:</b> go to the restaurant, then tap Picked up."],picked:["d","<b>Driver:</b> the customer is watching live. Tap Delivered."],done:["a","<b>Done.</b> Check Customer for Bizz Bucks and Admin for what you owe each person."]};
+function items(){return M.filter(m=>S.cart[m.id]).map(m=>S.cart[m.id]+"× "+m.n).join(", ")}
+function fees(c){return `<div class="line"><span>Food</span><span>${money(c.sub)}</span></div><div class="line"><span>Delivery (5 km)</span><span>${money(c.deliv)}</span></div><div class="line"><span>Service fee (12%)</span><span>${money(c.svc)}</span></div>${c.small?`<div class="line"><span>Small order fee</span><span>${money(c.small)}</span></div>`:""}<div class="line"><span>Tip (100% to driver)</span><span>${money(c.tip)}</span></div><div class="line t"><span>Total</span><span>${money(c.total)}</span></div>`}
+function view(){
+  const c=calc(), st=S.st;
+  if(S.tab==="c"){
+    if(st==="cart") return `${S.msg?`<div class="card mute">${S.msg}</div>`:""}<div class="card"><strong>Demo Diner</strong><div class="mute">Open now · Selkirk</div>${M.map(m=>`<div class="row" style="margin:10px 0"><div class="g"><b>${m.n}</b><div class="mute">${m.d?m.d+" · ":""}${money(m.p)}</div></div><button class="q" data-a="minus" data-v="${m.id}">−</button><b>${S.cart[m.id]||0}</b><button class="q" data-a="plus" data-v="${m.id}">+</button></div>`).join("")}</div>
+      <div class="card">${c.sub?fees(c):'<span class="mute">Add an item to see every fee before you pay.</span>'}<button class="b" data-a="place" ${c.sub?"":"disabled"}>Place order · ${money(c.total)}</button><div class="mute" style="margin-top:6px">Your card is only charged if the restaurant accepts.</div></div>
+      <div class="card"><b>Selkirk Bizz Bucks:</b> ${S.pts} <span class="mute">(100 points = $1 off food)</span></div>`;
+    const step=["placed","accepted","assigned","picked","done"].indexOf(st), x=st==="assigned"?10:st==="picked"?190:st==="done"?280:0;
+    const label={placed:"Waiting for the restaurant to accept",accepted:"Restaurant is preparing your order. Finding a driver",assigned:"Dana is heading to the restaurant",picked:"Dana is on the way · 1.8 km away",done:"Delivered. Enjoy!"}[st];
+    return `<div class="card"><b>Your order</b><div class="mute">${items()}</div><div style="margin-top:8px;color:var(--green);font-weight:700">${label}</div><div class="dots">${[0,1,2,3,4].map(i=>`<i class="${i<=step?"on":""}"></i>`).join("")}</div>
+      <svg viewBox="0 0 300 84" role="img" aria-label="Live map: restaurant, driver and your home"><line x1="20" y1="42" x2="280" y2="42" stroke="currentColor" stroke-opacity=".3" stroke-width="3" stroke-dasharray="6 6"/><circle cx="20" cy="42" r="8" fill="#5df06a"/><circle cx="280" cy="42" r="8" fill="#9aa7b4"/>${["assigned","picked","done"].includes(st)?`<circle cx="20" cy="42" r="9" fill="#19b8ff" stroke="#fff" stroke-width="2" style="transform:translateX(${x}px);transition:transform 1.4s"/>`:""}</svg>
+      ${["placed"].includes(st)?'<button class="b no" data-a="cancel">Cancel order (free until the restaurant accepts)</button>':""}${st==="done"?`<div class="card" style="margin-top:12px"><b>+${Math.floor(c.sub/100)} Bizz Bucks earned</b><div class="mute">Balance: ${S.pts}</div></div><button class="b" data-a="again">Order again</button>`:""}</div>`;
+  }
+  if(S.tab==="r"){
+    if(st==="placed") return `<div class="card alert"><b>NEW ORDER #101</b> · ${money(c.sub)}<div style="margin:8px 0">${items().split(", ").join("<br>")}</div><div class="mute">Auto-cancels in 4:00. If nobody answers: a text at 1 minute, a phone call at 2.</div><div class="row"><button class="b" data-a="accept">ACCEPT</button><button class="b no" data-a="reject">REJECT</button></div></div>`;
+    if(st==="cart"||st==="done") return `<div class="card mute">${st==="done"?"Order #101 delivered. You will be paid "+money(c.resto)+" in the weekly payout.":"No active orders. Place one as the customer."}</div><div class="card"><b>Menu</b>${M.map(m=>`<div class="line"><span>${m.n} · ${money(m.p)}</span><span style="color:var(--green)">Available</span></div>`).join("")}<div class="mute" style="margin-top:6px">Restaurants add items, mark sold out, and open or close the shop.</div></div>`;
+    return `<div class="card"><b>Order #101</b> · ${money(c.sub)} <span class="mute">(you receive ${money(c.resto)} after 16% commission)</span><div class="mute">${items()}</div><div style="margin-top:8px;color:var(--green);font-weight:700">${{accepted:"Finding a driver",assigned:"Driver assigned",picked:"Picked up"}[st]}</div></div>`;
+  }
+  if(S.tab==="d"){
+    if(st==="accepted") return `<div class="card"><div class="mute">New delivery offer</div><div class="big">${money(c.driver)}</div><div class="mute">${money(500)} base + ${money(c.tip)} tip (100% yours)</div><div class="mute">Pickup at Demo Diner · 1.2 km away · respond in <b id="cd">${S.t}</b>s</div>${S.pass?`<div class="mute" style="margin-top:6px">Passed to the next closest driver.</div>`:""}<div class="row"><button class="b" data-a="oaccept">Accept</button><button class="b alt" data-a="odecline">Decline</button></div></div>`;
+    if(st==="assigned"||st==="picked"){const p=st==="picked";return `<div class="card"><b>Order #101</b><div class="mute" style="margin:6px 0">${p?"Deliver to 12 Example St":"Pick up at Demo Diner · food is ready"}</div><div class="card" style="text-align:center;border-color:var(--brand);color:var(--brand);font-weight:600">${p?"Navigate to customer":"Navigate to restaurant"} (opens Google Maps)</div><button class="b" data-a="${p?"deliver":"pickup"}">${p?"Delivered":"Picked up"}</button></div>`}
+    return `<div class="card mute">${st==="done"?"Delivered. "+money(c.driver)+" added to your earnings.":"You are online. Offers appear here."}</div><div class="card"><b>Get paid your way</b><div class="mute">Daily or weekly by e-Transfer. You choose. Tips are never shared.</div></div>`;
+  }
+  const h=S.hist, g=h.reduce((a,x)=>a+x.total,0), net=h.reduce((a,x)=>a+x.net,0), rr=h.reduce((a,x)=>a+x.resto,0), dd=h.reduce((a,x)=>a+x.driver,0);
+  return `<div class="card"><div class="row"><div class="g"><div class="mute">Delivered today</div><div class="big">${h.length}</div></div><div class="g"><div class="mute">Gross</div><div class="big">${money(g)}</div></div></div></div>
+  <div class="card"><b>DROP keeps (estimate)</b><div class="big">${money(net)}</div><div class="mute">Delivery + service fees + commission, minus driver base pay and card fees</div></div>
+  <div class="card"><b>Payouts owed</b><div class="line"><span>Restaurant (weekly)</span><span>${money(rr)}</span></div><div class="line"><span>Driver (daily or weekly)</span><span>${money(dd)}</span></div><div class="mute">Send the e-Transfer, then tap Mark paid.</div></div>
+  <div class="card"><b>Needs attention</b><div class="mute">${st==="placed"||st==="accepted"?"Order #101 is in progress. You get a text if it gets stuck.":"Nothing needs attention."}</div></div>`;
+}
+const BUSY={c:"We are busy right now, so orders may take longer than usual. Thank you for your patience.",d:"Orders are stacking up in Selkirk. Demand is high, so now is a great time to be online and earn more. Drive safe.",r:"The community is hungry right now. Expect a rush of orders. Stay alert and keep tickets moving."};
+function busyBar(){return S.busy&&BUSY[S.tab]?`<div class="card" style="border-color:#f2b705"><b style="color:#d49a00">Busy mode</b><div>${BUSY[S.tab]}</div></div>`:""}
+function extra(){
+  if(S.tab==="r") return `<div class="card"><b>Menu price check</b><div class="mute">Imported items stay hidden from customers until you confirm each price from your in-store menu.</div>`+
+    (S.drafts.length?S.drafts.map((x,i)=>`<div class="row" style="margin:8px 0"><div class="g">${x.n}</div><input id="dp${i}" value="${x.p?x.p.toFixed(2):""}" placeholder="0.00" inputmode="decimal" style="width:84px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"><button class="b" style="width:auto;margin:0;padding:8px 12px" data-a="confirm" data-v="${i}">Confirm</button></div>`).join(""):`<div class="mute" style="margin-top:8px">All items confirmed.</div>`)+
+    (S.live.length?`<div style="margin-top:8px"><b>Now visible to customers:</b> ${S.live.map(x=>x.n+" "+money(Math.round(x.p*100))).join(", ")}</div>`:"")+`</div>`;
+  if(S.tab==="a") return `<div class="card"><b style="color:${S.busy?"#d49a00":"var(--green)"}">Busy mode: ${S.busy?"ON":"off"}</b><div class="mute">Turns on when more than 10 orders are in progress, off at 7 or fewer. Customers, drivers and restaurants each get their own message.</div><button class="b alt" data-a="rush">${S.busy?"End the rush":"Simulate a rush (11 orders)"}</button></div>`;
+  return "";
+}
+function render(){
+  $("#tabs").innerHTML=[["c","Customer"],["r","Restaurant"],["d","Driver"],["a","Admin"]].map(([k,n])=>`<button data-a="tab" data-v="${k}" class="${S.tab===k?"on":""}">${n}</button>`).join("");
+  $("#hint").innerHTML=HINTS[S.st][1]; $("#view").innerHTML=busyBar()+view()+extra();
+}
+function act(a,v){
+  const c=calc();
+  if(a==="tab")S.tab=v;
+  else if(a==="rush")S.busy=!S.busy;
+  else if(a==="confirm"){const i=+v,p=parseFloat(document.getElementById("dp"+i).value);if(p>0){S.live.push({n:S.drafts[i].n,p});S.drafts.splice(i,1)}}
+  else if(a==="plus")S.cart[v]=(S.cart[v]||0)+1;
+  else if(a==="minus")S.cart[v]=Math.max(0,(S.cart[v]||0)-1);
+  else if(a==="place"&&c.sub){S.st="placed";S.msg="";S.tab="r"}
+  else if(a==="cancel"){S.st="cart";S.msg="Order cancelled. Your card hold was released.";S.tab="c"}
+  else if(a==="accept"){S.st="accepted";S.t=120;S.pass=0;S.tab="d"}
+  else if(a==="reject"){S.st="cart";S.msg="The restaurant could not take this order. You were not charged.";S.tab="c"}
+  else if(a==="odecline"){S.pass=1;S.t=120}
+  else if(a==="oaccept")S.st="assigned";
+  else if(a==="pickup"){S.st="picked";S.tab="c"}
+  else if(a==="deliver"){S.st="done";S.pts+=Math.floor(c.sub/100);S.hist.push(c);S.tab="c"}
+  else if(a==="again"){S.st="cart";S.cart={b:1,f:1,s:1};S.msg="";S.tab="c"}
+  render();
+}
+document.addEventListener("click",e=>{const el=e.target.closest("[data-a]");if(el&&!el.disabled)act(el.dataset.a,el.dataset.v)});
+setInterval(()=>{if(S.st==="accepted"){S.t=Math.max(0,S.t-1);const e=$("#cd");if(e)e.textContent=S.t}},1000);
+reset();render();
+</script></body></html>

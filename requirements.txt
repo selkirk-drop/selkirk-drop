@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+asyncpg
+stripe
+pydantic
+pyjwt
+httpx
+python-dotenv
+pywebpush

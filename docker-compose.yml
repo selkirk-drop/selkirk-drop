@@ -1,0 +1,32 @@
+# Runs everything on one machine: database, API and web pages.
+#   1. copy .env.example to .env and fill it in (DATABASE_URL is set below, ignore that line)
+#   2. set DB_PASSWORD in your shell or in a file named .env next to this one
+#   3. docker compose up -d --build
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: drop
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+    volumes: ["dbdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d drop"]
+      interval: 5s
+      retries: 10
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@db:5432/drop
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+  web:
+    image: nginx:alpine
+    restart: unless-stopped
+    volumes: ["./web:/usr/share/nginx/html:ro"]
+    ports: ["8080:80"]
+volumes:
+  dbdata:

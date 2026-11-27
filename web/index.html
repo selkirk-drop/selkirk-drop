@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b10">
+<title>DROP</title>
+<style>
+  :root { --bg:#f6f7f5; --card:#fff; --ink:#1b1f1d; --mute:#667; --brand:#0b5d3b; --warn:#b3261e; --line:#dde2dd; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#121513; --card:#1b201d; --ink:#eef2ee; --mute:#9aa59d; --brand:#3fb27f; --warn:#ff8a80; --line:#2c342f; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.4 system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--brand); color:#fff; padding:14px 16px; font-weight:700; }
+  nav { display:flex; gap:8px; padding:12px 16px 0; }
+  nav button { flex:1; }
+  main { padding:16px; max-width:480px; margin:auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; }
+  input { width:100%; padding:12px; margin:6px 0 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; }
+  button { padding:12px 14px; border:0; border-radius:8px; background:var(--brand); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button.alt { background:var(--card); color:var(--ink); border:1px solid var(--line); }
+  button.on { background:var(--brand); color:#fff; }
+  .row { display:flex; gap:8px; }
+  .row > * { flex:1; }
+  .msg { padding:10px 12px; border-radius:8px; margin-top:8px; border:1px solid var(--line); }
+  .msg.bad { color:var(--warn); border-color:var(--warn); }
+  .big { font-size:2rem; font-weight:800; }
+  .mute { color:var(--mute); font-size:.9rem; }
+  .hide { display:none; }
+</style>
+<script src="https://js.stripe.com/v3/"></script>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  /* DROP brand: near-black, cyan-to-blue gradient, green accent (from the logo) */
+  :root { --bg:#070b10; --card:#11171f; --ink:#f4f8fb; --mute:#8a9aab; --brand:#19b8ff; --warn:#ff6b6b; --line:#212c38; --green:#5df06a; color-scheme:dark; }
+  header { background:#070b10 !important; color:var(--ink); border-bottom:1px solid var(--line); }
+  header img { height:32px; width:32px; vertical-align:middle; margin-right:8px; }
+  button { background:linear-gradient(135deg,#19b8ff,#2563eb); color:#fff; }
+  button.alt { background:var(--card); color:var(--ink); }
+  button.no { background:var(--card); color:var(--warn); }
+  .big { color:var(--green); }
+</style>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.4.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.4.0/mapbox-gl.js"></script>
+</head>
+<body>
+<header style="display:flex;justify-content:space-between;align-items:center"><span><img src="icon-192.png" alt=""> DROP</span> <button id="out" class="alt hide" style="padding:6px 10px">Log out</button></header>
+<nav class="hide">
+  <button id="tabC" class="on">Order</button>
+  <button id="tabD" class="alt">Driver</button>
+</nav>
+<main>
+<div id="verifybar" class="hide" style="background:#1d2a3a;border:1px solid #19b8ff;color:#bfe9ff;padding:10px 14px;border-radius:10px;margin-bottom:12px">
+  Please confirm your email to place orders. We sent you a link.
+  <button id="resendv" class="alt" style="margin-top:8px;width:100%">Send the link again</button></div>
+<button id="pushbtn" class="alt hide" style="width:100%;margin-bottom:12px">Turn on notifications on this device</button>
+<div id="busybar" class="hide" style="background:#3a2a05;border:1px solid #f2b705;color:#ffd666;padding:10px 14px;border-radius:10px;margin-bottom:12px;font-weight:600"></div>
+<section id="login" class="card">
+  <strong>Sign in to DROP</strong>
+  <input id="em" type="email" placeholder="Email" autocomplete="username">
+  <input id="pw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
+  <input id="nm" placeholder="Your name (sign-up only)">
+  <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px;font-size:.85rem"><input id="tos" type="checkbox" style="width:auto;margin:3px 0 0"><span>For sign-up: I agree to the <a href="terms.html" target="_blank" style="color:var(--brand)">Terms</a> and <a href="privacy.html" target="_blank" style="color:var(--brand)">Privacy Policy</a></span></label>
+  <div class="row"><button id="lin">Log in</button><button id="lup" class="alt">Sign up</button></div>
+  <a href="#" id="forgot" style="display:block;margin-top:10px;color:var(--brand);font-size:.9rem">Forgot password?</a>
+  <div id="lerr"></div>
+</section>
+<section id="resetBox" class="card hide">
+  <strong>Choose a new password</strong>
+  <input id="np" type="password" placeholder="New password (8+ characters)" autocomplete="new-password">
+  <button id="doReset" style="width:100%">Save password</button>
+  <div id="rerr"></div>
+</section>
+
+<!-- ═══ CUSTOMER ═══ -->
+<section id="cust" class="hide">
+  <div class="card">
+    <label>Delivery address</label>
+    <input id="addr" list="addrlist" placeholder="123 Main St, Selkirk, MB" autocomplete="street-address"><datalist id="addrlist"></datalist>
+    <button id="chk" style="width:100%">Check address</button>
+    <div id="zone"></div>
+    <div id="savedbox" style="margin-top:8px"></div>
+    <button id="saveaddr" class="alt hide" style="width:100%;margin-top:8px">Save this address</button>
+  </div>
+  <div id="orderBox" class="card hide">
+    <label>Restaurant</label>
+    <select id="mid" style="width:100%;padding:12px;margin:6px 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit"></select>
+    <div id="menu"></div>
+    <div id="cartbox"></div>
+    <div class="mute" id="sum"></div>
+    <label>Tip ($) · 100% goes to your driver</label><input id="tip" type="number" step="0.01" value="4">
+    <label>Phone number (your driver may call)</label><input id="ph" type="tel" placeholder="204-555-0123" autocomplete="tel">
+    <label>Delivery instructions (optional)</label><input id="di" placeholder="Apartment, buzzer code, leave at door" maxlength="300">
+    <label>Note for the restaurant (optional)</label><input id="kn" placeholder="e.g. no onions" maxlength="300">
+    <label>Use Bizz Bucks (100 = $1 off food) <span class="mute" id="ptsmax"></span></label><input id="pts" type="number" min="0" step="1" value="0">
+    <div id="busynote" class="hide" style="color:#ffd666;margin:6px 0;font-weight:600"></div>
+    <div id="pe" class="hide"></div>
+    <button id="place" style="width:100%">Place order</button>
+    <button id="pay" class="hide" style="width:100%"></button>
+    <div id="res"></div>
+  </div>
+  <div class="card">
+    <strong>Selkirk Bizz Bucks</strong>
+    <div class="big" id="bucks">–</div>
+    <button class="alt" id="refB" style="width:100%">Refresh balance</button>
+  </div>
+  <div class="card">
+    <strong>Your orders</strong>
+    <div id="tmap" class="hide" style="height:240px;border-radius:10px;margin-top:10px"></div>
+    <div id="orders" class="mute" style="margin-top:8px">No orders yet.</div>
+    <a href="#" id="delacct" style="display:block;margin-top:14px;color:var(--mute);font-size:.85rem">Delete my account</a>
+  </div>
+</section>
+
+<!-- ═══ DRIVER ═══ -->
+<section id="drv" class="hide">
+  <div class="card">
+    <button id="go" style="width:100%">Go online</button>
+    <button id="off" class="alt hide" style="width:100%;margin-top:8px">Go offline</button>
+    <div class="mute" id="gps"></div>
+  </div>
+  <div id="offer" class="card hide">
+    <div class="mute">New delivery offer</div>
+    <div class="big" id="pay"></div>
+    <div class="mute" id="paySplit"></div>
+    <div id="dist" class="mute"></div>
+    <div class="mute">Respond in <strong id="cd"></strong>s</div>
+    <div class="row" style="margin-top:10px">
+      <button id="acc">Accept</button><button class="alt" id="dec">Decline</button>
+    </div>
+  </div>
+  <div id="active" class="card hide">
+    <strong>Order <span id="aid"></span></strong>
+    <div id="astep" class="mute" style="margin:6px 0 10px"></div>
+    <a id="nav" target="_blank" rel="noopener" style="display:block;text-align:center;padding:12px;border-radius:8px;border:1px solid var(--brand);color:var(--brand);text-decoration:none;font-weight:600"></a>
+    <a id="acall" style="display:block;text-align:center;padding:12px;margin-top:8px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600">Call customer</a>
+    <div id="ainst" class="mute" style="margin-top:8px"></div>
+    <button id="arr" class="alt hide" style="width:100%;margin-top:8px">I have arrived</button>
+    <button id="dphoto" class="alt hide" style="width:100%;margin-top:8px">Take delivery photo</button><div id="dpnote" class="mute"></div>
+    <button id="issue" class="alt" style="width:100%;margin-top:8px">Report a problem</button>
+    <div class="row" style="margin-top:10px">
+      <button id="pk">Picked up</button><button id="dl">Delivered</button>
+    </div>
+  </div>
+  <div class="card">
+    <strong>Earnings</strong> <div class="big" id="earn">–</div>
+    <div class="mute" id="unpaid"></div>
+    <div class="mute" style="margin-top:10px">How would you like to be paid? (by e-Transfer)</div>
+    <div class="row" style="margin-top:6px"><button class="alt" id="fd">Daily</button><button class="alt" id="fw">Weekly</button></div>
+    <div class="mute" id="fnote" style="margin-top:6px"></div>
+  </div>
+</section>
+
+</main>
+<div id="chooser" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;overflow:auto"><div class="card" id="chbox" style="max-width:480px;margin:24px auto"></div></div>
+<script>
+// ── config ──
+const API = "http://localhost:8000";          // your FastAPI base URL
+const MAPBOX_TOKEN = "";                       // Mapbox public token for geocoding
+let token = sessionStorage.getItem("drop_token");
+const claims = () => JSON.parse(atob(token.split(".")[1]));
+const errText = e => (typeof e === "string" ? e : (e && e.message)) || "Something went wrong.";
+async function authSubmit(signup) {
+  try {
+    const body = { email: $("em").value, password: $("pw").value };
+    if (signup) { body.name = $("nm").value; if (!body.name) throw "Enter your name to sign up."; body.accept_terms = $("tos").checked; if (!body.accept_terms) throw "Please accept the Terms and Privacy Policy to sign up."; }
+    const r = await api(signup ? "/auth/register" : "/auth/login", "POST", body);
+    token = r.token; sessionStorage.setItem("drop_token", token); enter();
+  } catch (e) { say($("lerr"), errText(e), true); }
+}
+function enter() {
+  const role = claims().role;
+  if (role !== "customer" && role !== "driver") {
+    token = null; sessionStorage.removeItem("drop_token");
+    return say($("lerr"), "Restaurant accounts sign in at merchant.html.", true);
+  }
+  $("login").classList.add("hide"); $("out").classList.remove("hide");
+  $("cust").classList.toggle("hide", role !== "customer");
+  $("drv").classList.toggle("hide", role !== "driver");
+  if (role === "customer") { loadBucks(); loadRestaurants(); loadOrders(); setInterval(loadOrders, 10000); loadSaved(); }
+  loadStatus(); setInterval(loadStatus, 15000);
+  pushInit(); if (role === "customer") checkVerified();
+}
+function logout() { token = null; sessionStorage.removeItem("drop_token"); location.reload(); }
+function boot() {
+  $("lin").onclick = () => authSubmit(false); $("lup").onclick = () => authSubmit(true); $("out").onclick = logout;
+  $("delacct").onclick = async e => {
+    e.preventDefault();
+    if (!confirm("Delete your account? This cannot be undone. Your order history is kept without your name, phone or address.")) return;
+    try { await api("/auth/me", "DELETE"); logout(); } catch (err) { alert(errText(err)); }
+  };
+  $("forgot").onclick = async e => {
+    e.preventDefault();
+    if (!$("em").value.trim()) return say($("lerr"), "Enter your email above first.", true);
+    try { await api("/auth/forgot", "POST", { email: $("em").value }); say($("lerr"), "If that email has an account, a reset link is on its way."); }
+    catch (err) { say($("lerr"), errText(err), true); }
+  };
+  const vm = location.hash.match(/^#verify=([\w-]+)$/);
+  if (vm) api("/auth/verify", "POST", { token: vm[1] }).then(() => { history.replaceState(null, "", location.pathname); say($("lerr"), "Email confirmed. Thank you!"); if (token) checkVerified(); }).catch(err => say($("lerr"), errText(err), true));
+  const rm = location.hash.match(/^#reset=([\w-]+)$/);
+  if (rm) {
+    $("login").classList.add("hide"); $("resetBox").classList.remove("hide");
+    $("doReset").onclick = async () => {
+      try {
+        await api("/auth/reset", "POST", { token: rm[1], password: $("np").value });
+        history.replaceState(null, "", location.pathname);
+        $("resetBox").classList.add("hide"); $("login").classList.remove("hide");
+        say($("lerr"), "Password updated. Log in below (restaurants: use merchant.html).");
+      } catch (err) { say($("rerr"), errText(err), true); }
+    };
+    return;
+  }
+  if (token) { try { enter(); } catch { logout(); } }
+}
+
+const $ = id => document.getElementById(id);
+const money = c => "$" + (c / 100).toFixed(2);
+const api = async (path, method = "GET", body) => {
+  const r = await fetch(API + path, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+    body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && token) logout();
+  if (!r.ok) throw j.detail || j;
+  return j;
+};
+const say = (el, text, bad) => { el.innerHTML = `<div class="msg ${bad ? "bad" : ""}">${text}</div>`; };
+
+// tabs
+function tab(c) {
+  $("cust").classList.toggle("hide", !c); $("drv").classList.toggle("hide", c);
+  $("tabC").className = c ? "on" : "alt"; $("tabD").className = c ? "alt" : "on";
+}
+$("tabC").onclick = () => tab(true); $("tabD").onclick = () => tab(false);
+
+// ── customer ──
+let dropoff = null;
+$("chk").onclick = async () => {
+  try {
+    if (!MAPBOX_TOKEN) throw { message: "Add a Mapbox token to enable address lookup." };
+    const g = await (await fetch("https://api.mapbox.com/geocoding/v5/mapbox.places/" +
+      encodeURIComponent($("addr").value) + ".json?country=ca&limit=1&access_token=" + MAPBOX_TOKEN)).json();
+    if (!g.features?.length) throw { message: "Address not found." };
+    const [lng, lat] = g.features[0].center;
+    const z = await api("/geo/check", "POST", { lat, lng });
+    if (!z.deliverable) { $("orderBox").classList.add("hide"); return say($("zone"), z.message, true); }
+    dropoff = { lat, lng };
+    $("orderBox").classList.remove("hide"); $("saveaddr").classList.remove("hide");
+    say($("zone"), z.zone === "extended"
+      ? `We deliver here with a ${money(z.extra_fee_cents)} extended-area fee.`
+      : "Great, we deliver to this address.");
+  } catch (e) { say($("zone"), e.message || "Could not check address.", true); }
+};
+$("place").onclick = async () => {
+  try {
+    if (window.accepting && window.accepting[$("mid").value] === false) throw "This restaurant is not taking orders right now. Please try again later.";
+    const o = await api("/orders", "POST", {
+      merchant_id: +$("mid").value, dropoff, dropoff_address: $("addr").value,
+      items: cartItems(), phone: $("ph").value, delivery_instructions: $("di").value, kitchen_notes: $("kn").value, points: Math.max(0, parseInt($("pts").value) || 0), tip_cents: Math.round($("tip").value * 100) });
+    const cfg = await api("/config");
+    if (!cfg.stripe_pk) throw "Payments are not configured yet.";
+    stripe = Stripe(cfg.stripe_pk);
+    elements = stripe.elements({ clientSecret: o.client_secret, appearance: { theme: "night",
+      variables: { colorPrimary: "#19b8ff", colorBackground: "#11171f", colorText: "#f4f8fb" } } });
+    $("pe").innerHTML = ""; elements.create("payment").mount("#pe");
+    $("pe").classList.remove("hide"); $("pay").classList.remove("hide"); $("place").classList.add("hide");
+    $("pay").textContent = "Pay " + money(o.total_cents);
+    loadBucks();
+    const b = o.breakdown;
+    say($("res"), `Order #${o.order_id}<br>Food ${money(b.food)}${b.discount ? "<br>Bizz Bucks −" + money(b.discount) : ""}<br>Delivery ${money(b.delivery)}<br>Service ${money(b.service)}<br>Tip ${money(b.tip)} (100% to your driver)<br><strong>Total ${money(o.total_cents)}</strong><br>Your card is only charged if the restaurant accepts.`);
+  } catch (e) { say($("res"), errText(e), true); }
+};
+const STATUS = o => ({
+  pending_merchant: "Waiting for the restaurant to accept",
+  dispatching: o.ready ? "Your food is ready, finding a driver" : "The restaurant is preparing your order",
+  assigned: (o.driver_name || "Your driver") + (o.ready ? " is picking up your food" : " is heading to the restaurant"),
+  picked_up: o.arrived ? (o.driver_name || "Your driver") + " has arrived" : (o.driver_name || "Your driver") + " is on the way" +
+    (o.driver_distance_m != null ? " · " + (o.driver_distance_m / 1000).toFixed(1) + " km away" : ""),
+  delivered: "Delivered. Enjoy!",
+  cancelled: "Cancelled. You were not charged, and any Bizz Bucks were returned."
+}[o.status]);
+let tmap, tmarks = {}, tkey = "";
+function showTrackMap(o) {
+  const box = $("tmap");
+  if (!o || !MAPBOX_TOKEN || !window.mapboxgl || o.driver_lat == null) { box.classList.add("hide"); return; }
+  box.classList.remove("hide");
+  if (!tmap) {
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+    tmap = new mapboxgl.Map({ container: "tmap", style: "mapbox://styles/mapbox/dark-v11", center: [o.driver_lng, o.driver_lat], zoom: 12 });
+    const dot = c => { const e = document.createElement("div"); e.style.cssText = `width:16px;height:16px;border-radius:50%;background:${c};border:2px solid #fff`; return e; };
+    tmarks = { driver: new mapboxgl.Marker(dot("#19b8ff")), shop: new mapboxgl.Marker(dot("#5df06a")), home: new mapboxgl.Marker(dot("#ffffff")) };
+  } else tmap.resize();
+  const pts = { driver: [o.driver_lng, o.driver_lat], shop: [o.pickup_lng, o.pickup_lat], home: [o.dropoff_lng, o.dropoff_lat] };
+  for (const k in tmarks) tmarks[k].setLngLat(pts[k]).addTo(tmap);
+  const key = o.id + ":" + o.status;
+  if (key !== tkey) {                       // re-frame the map when the order moves to a new stage
+    tkey = key;
+    const xs = Object.values(pts).map(p => p[0]), ys = Object.values(pts).map(p => p[1]);
+    tmap.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 50, maxZoom: 15, duration: 0 });
+  }
+}
+const b64ToU8 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const canPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+async function enablePush(silent) {
+  try {
+    if (!canPush()) { if (!silent) alert("This browser cannot receive notifications. On an iPhone, add DROP to your Home Screen first."); return; }
+    const cfg = await api("/config");
+    if (!cfg.vapid_public) { if (!silent) alert("Notifications are not set up yet."); return; }
+    if ((await Notification.requestPermission()) !== "granted") return;
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(cfg.vapid_public) });
+    await api("/push/subscribe", "POST", sub.toJSON());
+    $("pushbtn").classList.add("hide"); if (!silent) alert("Notifications are on for this device.");
+  } catch (e) { if (!silent) alert(errText(e)); }
+}
+function pushInit() {
+  if (!canPush()) return;
+  if (Notification.permission === "granted") enablePush(true); else if (Notification.permission !== "denied") $("pushbtn").classList.remove("hide");
+}
+$("pushbtn").onclick = () => enablePush(false);
+async function checkVerified() { try { const me = await api("/auth/me"); $("verifybar").classList.toggle("hide", me.verified !== false); } catch {} }
+$("resendv").onclick = async () => { try { await api("/auth/resend-verification", "POST"); alert("We sent you a new link. Check your inbox."); } catch (e) { alert(errText(e)); } };
+async function loadStatus() {
+  try {
+    const s = await api("/status"), role = token ? claims().role : null;
+    const msg = s.busy && role ? (s.messages[role] || "") : "";
+    $("busybar").textContent = msg; $("busybar").classList.toggle("hide", !msg);
+    $("busynote").textContent = role === "customer" ? msg : ""; $("busynote").classList.toggle("hide", !(role === "customer" && msg));
+    if (role === "customer") {
+      const rs = await api("/merchants"); window.accepting = {};
+      rs.forEach(r => window.accepting[r.id] = r.accepting);
+      [...$("mid").options].forEach(o => { const r = rs.find(x => String(x.id) === o.value); if (r) o.textContent = r.name + (r.accepting ? "" : r.reason === "closed" ? " (closed now)" : " (busy right now)"); });
+    }
+  } catch {}
+}
+async function cancelOrder(id) {
+  if (!confirm("Cancel this order? You won't be charged.")) return;
+  try { await api(`/orders/${id}/cancel`, "POST"); } catch (e) { alert(errText(e)); }
+  loadOrders();
+}
+function pickImage(maxDim, quality, camera) {
+  return new Promise(resolve => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; if (camera) inp.capture = "environment";
+    inp.onchange = () => {
+      const f = inp.files[0]; if (!f) return resolve(null);
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, maxDim / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); resolve(cv.toDataURL("image/jpeg", quality));
+      };
+      img.src = URL.createObjectURL(f);
+    };
+    inp.click();
+  });
+}
+let histN = 5, saved = [], acTimer;
+async function loadSaved() {
+  try { saved = await api("/me/addresses"); } catch { return; }
+  $("savedbox").innerHTML = saved.length ? `<div class="mute">Saved addresses</div>` + saved.map(a => `<div class="row" style="margin:4px 0"><button class="alt" onclick="useSaved(${a.id})">${esc(a.label)}: ${esc(a.address)}</button><button class="no" style="flex:0 0 44px;background:var(--card);color:var(--warn);border:1px solid var(--warn)" onclick="delSaved(${a.id})">✕</button></div>`).join("") : "";
+}
+async function useSaved(id) {
+  const a = saved.find(x => x.id === id); if (!a) return;
+  $("addr").value = a.address;
+  try {
+    const z = await api("/geo/check", "POST", { lat: a.lat, lng: a.lng });
+    if (!z.deliverable) { $("orderBox").classList.add("hide"); return say($("zone"), z.message, true); }
+    dropoff = { lat: a.lat, lng: a.lng }; $("orderBox").classList.remove("hide"); $("saveaddr").classList.remove("hide");
+    say($("zone"), z.zone === "extended" ? `We deliver here with a ${money(z.extra_fee_cents)} extended-area fee.` : "Great, we deliver to this address.");
+  } catch (e) { say($("zone"), errText(e), true); }
+}
+async function delSaved(id) { try { await api(`/me/addresses/${id}`, "DELETE"); } catch (e) { return alert(errText(e)); } loadSaved(); }
+$("saveaddr").onclick = async () => {
+  if (!dropoff) return;
+  const label = prompt("Name this address (Home, Work...)"); if (!label) return;
+  try { await api("/me/addresses", "POST", { label, address: $("addr").value, lat: dropoff.lat, lng: dropoff.lng }); loadSaved(); } catch (e) { alert(errText(e)); }
+};
+$("addr").addEventListener("input", () => {            // address suggestions from Mapbox (needs the token)
+  clearTimeout(acTimer);
+  const q = $("addr").value.trim();
+  if (!MAPBOX_TOKEN || q.length < 4) return;
+  acTimer = setTimeout(async () => {
+    try {
+      const g = await (await fetch("https://api.mapbox.com/geocoding/v5/mapbox.places/" + encodeURIComponent(q) + ".json?autocomplete=true&country=ca&limit=5&proximity=-96.88,50.14&access_token=" + MAPBOX_TOKEN)).json();
+      $("addrlist").innerHTML = (g.features || []).map(f => `<option value="${esc(f.place_name)}"></option>`).join("");
+    } catch {}
+  }, 300);
+});
+const SEL = 'style="padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit"';
+const stars = n => [5, 4, 3, 2, 1].map(k => `<option value="${k}">${k}</option>`).join("");
+function extras(o) {
+  let h = "";
+  if (o.has_delivery_photo) h += ` <button class="alt" style="margin-top:8px" onclick="viewPhoto(${o.id})">Delivery photo</button>`;
+  if (["delivered", "cancelled"].includes(o.status)) h += ` <button class="alt" style="margin-top:8px" onclick="reorder(${o.id})">Order again</button>`;
+  if (o.status === "delivered" && !o.rated) h += `<div style="margin-top:10px"><b>How did we do?</b>
+    <div class="row" style="margin:6px 0"><select id="rd${o.id}" ${SEL}><option value="">Driver</option>${stars()}</select><select id="rr${o.id}" ${SEL}><option value="">Restaurant</option>${stars()}</select></div>
+    <input id="rc${o.id}" placeholder="Comment (optional)" maxlength="300"><button class="alt" style="margin-top:6px" onclick="rateOrder(${o.id})">Send rating</button></div>`;
+  return h;
+}
+async function rateOrder(id) {
+  const d = parseInt($("rd" + id).value) || null, r = parseInt($("rr" + id).value) || null;
+  try { await api(`/orders/${id}/rate`, "POST", { driver_stars: d, restaurant_stars: r, comment: $("rc" + id).value }); } catch (e) { return alert(errText(e)); }
+  loadOrders();
+}
+async function viewPhoto(id) {
+  const w = window.open("", "_blank");
+  const r = await fetch(`${API}/orders/${id}/delivery-photo`, { headers: { Authorization: "Bearer " + token } });
+  if (!r.ok) { if (w) w.close(); return alert("No photo available."); }
+  const url = URL.createObjectURL(await r.blob()); if (w) w.location = url;
+}
+async function reorder(id) {
+  let r; try { r = await api(`/orders/${id}/reorder`); } catch (e) { return alert(errText(e)); }
+  if (![...$("mid").options].some(o => o.value == r.merchant_id)) return alert("That restaurant is not open right now.");
+  $("mid").value = r.merchant_id; await loadMenu();
+  let skipped = 0;
+  r.lines.forEach(l => {
+    const it = items.find(i => i.id === l.menu_item_id); if (!it) { skipped++; return; }
+    const all = it.groups.flatMap(g => g.options), opts = l.option_ids.map(oid => all.find(o => o.id === oid)).filter(Boolean);
+    if (opts.length !== l.option_ids.length) { skipped++; return; }
+    for (let q = 0; q < l.qty; q++) addToCart(it.id, opts);
+  });
+  $("orderBox").classList.remove("hide"); $("orderBox").scrollIntoView();
+  alert(skipped ? `${skipped} item(s) are no longer available and were left out. Check your address, then place the order.` : "Added to your order. Check your address, then place the order.");
+}
+async function loadOrders() {
+  try {
+    if (document.activeElement && $("orders").contains(document.activeElement)) return;   // do not wipe a rating being typed
+    const os = await api("/orders/mine?limit=" + (histN + 1));
+    $("orders").innerHTML = os.length ? os.slice(0, histN).map(o => `<div style="margin:10px 0;padding-top:10px;border-top:1px solid var(--line)">
+      <strong style="color:var(--ink)">${esc(o.merchant_name)}</strong> · ${money(o.total_cents)}
+      <div style="color:${o.status === "cancelled" ? "var(--warn)" : "var(--green)"}">${esc(STATUS(o))}</div>
+      <div>${o.items.map(i => i.qty + "× " + esc(i.name) + (i.options && i.options.length ? " (" + i.options.map(x => esc(x.name)).join(", ") + ")" : "")).join(", ")}</div>
+      ${o.status === "pending_merchant" ? `<button class="alt" style="margin-top:8px" onclick="cancelOrder(${o.id})">Cancel order</button>` : ""}${extras(o)}</div>`).join("") : "No orders yet.";
+    if (os.length > histN) $("orders").insertAdjacentHTML("beforeend", `<button class="alt" style="width:100%" onclick="histN += 10; loadOrders()">Show older orders</button>`);
+    showTrackMap(os.find(o => ["assigned", "picked_up"].includes(o.status)));
+    loadBucks();
+  } catch {}
+}
+let cart = [], items = [];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function loadRestaurants() {
+  const rs = await api("/merchants");
+  $("mid").innerHTML = rs.map(r => `<option value="${r.id}">${esc(r.name)}${r.accepting ? "" : r.reason === "closed" ? " (closed now)" : " (busy right now)"}</option>`).join("") || "<option value=''>No restaurants open</option>";
+  $("mid").onchange = loadMenu; $("pts").oninput = renderMenu; loadMenu();
+}
+async function loadMenu() {
+  cart = [];
+  items = $("mid").value ? await api(`/merchants/${$("mid").value}/menu`) : [];
+  renderMenu();
+}
+const unitPrice = (it, opts) => it.price_cents + opts.reduce((s, o) => s + o.price_cents, 0);
+const lineKey = (id, opts) => id + ":" + opts.map(o => o.id).sort((a, b) => a - b).join(",");
+function addToCart(id, opts) {
+  const k = lineKey(id, opts), l = cart.find(x => x.key === k);
+  if (l) l.qty++; else cart.push({ key: k, id, qty: 1, opts });
+  renderMenu();
+}
+function changeQty(key, d) {
+  const l = cart.find(x => x.key === key); if (!l) return;
+  l.qty += d; if (l.qty <= 0) cart = cart.filter(x => x !== l);
+  renderMenu();
+}
+function startAdd(id) {
+  const it = items.find(i => i.id === id);
+  if (!it.groups.length) return addToCart(id, []);
+  const box = $("chbox");
+  box.innerHTML = `<strong>${esc(it.name)}</strong><div class="mute">${money(it.price_cents)}</div>` + it.groups.map(g => {
+    const radio = g.min === 1 && g.max === 1;
+    return `<fieldset style="border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px"><legend><b>${esc(g.name)}</b> <span class="mute">${g.min ? "required" : "optional"}${g.max > 1 ? ", up to " + g.max : ""}</span></legend>` +
+      g.options.map(o => `<label style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="${radio ? "radio" : "checkbox"}" name="g${g.id}" value="${o.id}" data-g="${g.id}" style="width:auto;margin:0"><span style="flex:1">${esc(o.name)}</span><span class="mute">${o.price_cents ? (o.price_cents > 0 ? "+" : "−") + money(Math.abs(o.price_cents)) : ""}</span></label>`).join("") + `</fieldset>`;
+  }).join("") + `<div id="cherr" class="msg bad hide"></div><div class="row"><button id="chadd">Add to order</button><button class="alt" id="chcancel">Cancel</button></div>`;
+  $("chooser").classList.remove("hide");
+  box.querySelectorAll("input[type=checkbox]").forEach(cb => cb.onchange = () => {
+    const g = it.groups.find(x => x.id == cb.dataset.g);
+    if (box.querySelectorAll(`input[data-g="${g.id}"]:checked`).length > g.max) cb.checked = false;
+  });
+  $("chcancel").onclick = () => $("chooser").classList.add("hide");
+  $("chadd").onclick = () => {
+    const picked = []; let bad = "";
+    for (const g of it.groups) {
+      const sel = [...box.querySelectorAll(`input[data-g="${g.id}"]:checked`)].map(x => g.options.find(o => o.id == x.value));
+      if (sel.length < g.min || sel.length > g.max) bad = `Please choose ${g.min === g.max ? g.min : g.min + " to " + g.max} for "${g.name}".`;
+      picked.push(...sel);
+    }
+    if (bad) { $("cherr").textContent = bad; $("cherr").classList.remove("hide"); return; }
+    $("chooser").classList.add("hide"); addToCart(id, picked);
+  };
+}
+function renderMenu() {
+  let last = "";
+  $("menu").innerHTML = items.map(i => (i.category !== last ? (last = i.category, `<div style="margin:16px 0 2px;font-weight:700;color:var(--brand)">${esc(i.category)}</div>`) : "") + `<div class="row" style="align-items:center;margin:8px 0">
+    ${i.has_photo ? `<img src="${API}/menu-items/${i.id}/photo" alt="" loading="lazy" style="flex:0 0 56px;width:56px;height:56px;object-fit:cover;border-radius:8px;margin-right:10px">` : ""}
+    <div style="flex:3"><strong>${esc(i.name)}</strong><div class="mute">${esc(i.description)} ${i.description ? "·" : ""} ${money(i.price_cents)}${i.groups.length ? " · options" : ""}</div></div>
+    <button class="alt" onclick="startAdd(${i.id})">Add</button></div>`).join("");
+  $("cartbox").innerHTML = cart.length ? `<div style="margin:12px 0 4px;font-weight:700">Your order</div>` + cart.map(l => {
+    const it = items.find(i => i.id === l.id);
+    return `<div class="row" style="align-items:center;margin:6px 0"><div style="flex:3">${esc(it.name)}<div class="mute">${l.opts.map(o => esc(o.name)).join(", ")}</div></div>
+      <button class="alt" onclick="changeQty('${l.key}',-1)">−</button><b style="text-align:center">${l.qty}</b><button class="alt" onclick="changeQty('${l.key}',1)">+</button>
+      <div style="flex:1;text-align:right">${money(unitPrice(it, l.opts) * l.qty)}</div></div>`;
+  }).join("") : "";
+  const sub = cart.reduce((s, l) => s + unitPrice(items.find(i => i.id === l.id), l.opts) * l.qty, 0);
+  const off = Math.min(Math.max(0, parseInt($("pts").value) || 0), sub);
+  $("sum").textContent = "Food subtotal " + money(sub) + (off ? " · Bizz Bucks −" + money(off) : "");
+}
+function cartItems() {
+  if (!cart.length) throw "Add something to your order.";
+  return cart.map(l => ({ menu_item_id: l.id, qty: l.qty, option_ids: l.opts.map(o => o.id) }));
+}
+let stripe, elements;
+$("pay").onclick = async () => {
+  $("pay").disabled = true;
+  const { error, paymentIntent } = await stripe.confirmPayment({ elements, redirect: "if_required" });
+  if (error) { $("pay").disabled = false; return say($("res"), error.message, true); }
+  say($("res"), paymentIntent.status === "requires_capture"
+    ? "Payment authorized. Waiting for the restaurant to accept your order." : "Payment status: " + paymentIntent.status);
+  $("pe").classList.add("hide"); $("pay").classList.add("hide");
+};
+const loadBucks = async () => { try { const b = (await api("/loyalty/me")).balance; $("bucks").textContent = b; $("ptsmax").textContent = "(you have " + b + ")"; } catch {} };
+$("refB").onclick = loadBucks;
+
+// ── driver ──
+let drvId = null, offerId = null, orderId = null, poll = null, cdTimer = null, watch = null;
+$("go").onclick = () => {
+  drvId = claims().ref;
+  api(`/drivers/${drvId}/status`, "POST", { online: true }).catch(() => {}); $("off").classList.remove("hide");
+  if (watch) navigator.geolocation.clearWatch(watch);
+  watch = navigator.geolocation.watchPosition(
+    p => { $("gps").textContent = "Online · sharing location";
+           api(`/drivers/${drvId}/location`, "POST", { lat: p.coords.latitude, lng: p.coords.longitude }).catch(() => {}); },
+    () => { $("gps").textContent = "Location permission needed"; }, { enableHighAccuracy: true });
+  clearInterval(poll); poll = setInterval(checkOffer, 5000); refreshActive().then(checkOffer); loadEarn();
+};
+$("arr").onclick = async () => { try { await api(`/orders/${orderId}/arrived`, "POST"); refreshActive(); } catch (e) { alert(errText(e)); } };
+$("dphoto").onclick = async () => {
+  const img = await pickImage(900, 0.7, true); if (!img) return;
+  try { await api(`/orders/${orderId}/delivery-photo`, "POST", { image: img }); refreshActive(); } catch (e) { alert(errText(e)); }
+};
+$("issue").onclick = async () => {
+  const k = { 1: "cant_find", 2: "no_show", 3: "unsafe", 4: "other" }[prompt("What is wrong? 1 = cannot find the address, 2 = customer not answering, 3 = unsafe, 4 = other")];
+  if (!k) return;
+  try { await api(`/orders/${orderId}/issue`, "POST", { kind: k, note: prompt("Anything to add? (optional)") || "" }); alert("Thanks. We have been told and will contact you."); }
+  catch (e) { alert(errText(e)); }
+};
+$("off").onclick = async () => {
+  try { await api(`/drivers/${drvId}/status`, "POST", { online: false }); } catch (e) { return alert(errText(e)); }
+  navigator.geolocation.clearWatch(watch); clearInterval(poll); $("gps").textContent = "Offline"; $("off").classList.add("hide");
+};
+async function refreshActive() {
+  try {
+    const a = await api(`/drivers/${drvId}/active`);
+    if (!a) { orderId = null; $("active").classList.add("hide"); return; }
+    orderId = a.order_id; $("aid").textContent = "#" + orderId;
+    const picked = a.status === "picked_up";
+    $("astep").textContent = picked ? "Deliver to " + a.dropoff_address
+      : "Pick up at " + a.pickup_name + " · " + (a.ready ? "food is READY" : "still preparing");
+    const [lat, lng] = picked ? [a.dropoff_lat, a.dropoff_lng] : [a.pickup_lat, a.pickup_lng];
+    $("nav").href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+    $("nav").textContent = picked ? "Navigate to customer" : "Navigate to restaurant";
+    $("acall").href = "tel:" + (a.customer_phone || ""); $("acall").classList.toggle("hide", !a.customer_phone);
+    $("ainst").textContent = a.delivery_instructions ? "Delivery instructions: " + a.delivery_instructions : "";
+    $("pk").classList.toggle("hide", picked); $("dl").classList.toggle("hide", !picked);
+    $("arr").classList.toggle("hide", !picked || a.arrived); $("dphoto").classList.toggle("hide", !picked); $("dpnote").textContent = a.has_photo ? "Delivery photo saved." : "";
+    $("active").classList.remove("hide");
+  } catch {}
+}
+async function checkOffer() {
+  if (orderId) return refreshActive();
+  try {
+    const o = await api(`/drivers/${drvId}/offer`);
+    if (!o) { $("offer").classList.add("hide"); return; }
+    offerId = o.offer_id;
+    $("pay").textContent = money(o.payout_total_cents);
+    $("paySplit").textContent = `${money(o.payout_base_cents)} base + ${money(o.payout_tip_cents)} tip (100% yours)`;
+    $("dist").textContent = `Pickup at ${o.pickup_name} · ${(o.pickup_distance_m / 1000).toFixed(1)} km away`;
+    $("offer").classList.remove("hide");
+    clearInterval(cdTimer);
+    const end = new Date(o.expires_at).getTime();
+    cdTimer = setInterval(() => {
+      const s = Math.max(0, Math.round((end - Date.now()) / 1000)); $("cd").textContent = s;
+      if (!s) { clearInterval(cdTimer); $("offer").classList.add("hide"); }
+    }, 500);
+  } catch {}
+}
+$("acc").onclick = async () => {
+  try { const r = await api(`/offers/${offerId}/accept`, "POST");
+        orderId = r.order_id; $("offer").classList.add("hide"); await refreshActive();
+  } catch { $("offer").classList.add("hide"); }
+};
+$("dec").onclick = async () => { try { await api(`/offers/${offerId}/decline`, "POST"); } catch {} $("offer").classList.add("hide"); };
+$("pk").onclick = () => api(`/orders/${orderId}/picked-up`, "POST").then(refreshActive).catch(() => {});
+$("dl").onclick = async () => {
+  try { await api(`/orders/${orderId}/delivered`, "POST"); } catch { return; }
+  orderId = null; $("active").classList.add("hide"); loadEarn();
+};
+function showFreq(f) {
+  $("fd").className = f === "daily" ? "" : "alt"; $("fw").className = f === "weekly" ? "" : "alt";
+  $("fnote").textContent = f === "daily" ? "Daily: yesterday's deliveries are sent the next business day."
+    : "Weekly: last week's deliveries (Monday to Sunday) are sent each Monday.";
+}
+async function setFreq(f) { try { await api(`/drivers/${drvId}/payout-frequency`, "POST", { frequency: f }); showFreq(f); } catch {} }
+$("fd").onclick = () => setFreq("daily"); $("fw").onclick = () => setFreq("weekly");
+async function loadEarn() {
+  try {
+    const e = await api(`/drivers/${drvId}/earnings`);
+    $("earn").textContent = money(e.total_cents); $("unpaid").textContent = "Not yet paid out: " + money(e.unpaid_cents) + (e.rating_count ? ` · Your rating: ${e.rating_avg} (${e.rating_count})` : "");
+    showFreq(e.frequency);
+  } catch {}
+}
+
+boot();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

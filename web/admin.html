@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DROP Admin</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --bg:#070b10; --card:#11171f; --ink:#f4f8fb; --mute:#8a9aab; --brand:#19b8ff; --warn:#ff6b6b; --line:#212c38; --green:#5df06a; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.4 system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:12px 16px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; font-weight:700; }
+  header img { height:30px; width:30px; vertical-align:middle; margin-right:8px; }
+  main { padding:16px; max-width:900px; margin:auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  input, select { width:100%; padding:10px; margin:4px 0 8px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; }
+  button { padding:10px 14px; border:0; border-radius:8px; background:linear-gradient(135deg,#19b8ff,#2563eb); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button.no { background:var(--card); color:var(--warn); border:1px solid var(--warn); padding:4px 10px; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { text-align:left; padding:6px 8px; border-top:1px solid var(--line); white-space:nowrap; }
+  .scroll { overflow-x:auto; }
+  .mute { color:var(--mute); } .warn { color:var(--warn); } .big { font-size:1.8rem; font-weight:800; color:var(--green); }
+  .hide { display:none; } .msg { margin-top:6px; color:var(--green); } .msg.bad { color:var(--warn); }
+</style>
+</head>
+<body>
+<header><span><img src="icon-192.png" alt="">DROP Admin</span><button id="out" class="hide">Lock</button></header>
+<main>
+  <div id="gate" class="card">
+    <strong>Admin sign-in</strong>
+    <input id="aem" type="email" placeholder="Email" autocomplete="username">
+    <input id="apw" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="alogin" style="width:100%">Sign in</button>
+    <details style="margin-top:12px"><summary class="mute">Use the shared admin key instead (first setup or emergencies)</summary>
+      <input id="key" type="password" placeholder="Paste your ADMIN_KEY" autocomplete="off" style="margin-top:8px">
+      <button id="enter" class="no" style="width:100%">Unlock with key</button></details>
+    <div id="gerr" class="msg bad"></div>
+  </div>
+
+  <div id="app" class="hide">
+    <div id="busycard" class="card"></div>
+    <div id="attn" class="card"></div>
+    <div class="grid">
+      <div class="card"><div class="mute">Delivered (24h)</div><div class="big" id="nDone">–</div></div>
+      <div class="card"><div class="mute">Gross (24h)</div><div class="big" id="gross">–</div></div>
+      <div class="card"><div class="mute">Drivers</div><div id="drv">–</div></div>
+    </div>
+
+    <div class="card">
+      <strong>Recent orders</strong>
+      <div class="scroll"><table id="orders"></table></div>
+      <div id="oerr" class="msg bad"></div>
+    </div>
+
+    <div class="card">
+      <strong>Payouts owed</strong> <button id="csv" style="float:right;padding:4px 10px">Download CSV</button>
+      <div class="mute" id="pnl" style="margin:8px 0"></div>
+      <div class="scroll"><table id="pm"></table></div>
+      <div class="scroll" style="margin-top:10px"><table id="pd"></table></div>
+      <div id="perr" class="msg bad"></div>
+      <div class="mute" style="margin-top:8px">Due now = delivered before the cutoff: this Monday for restaurants and weekly drivers, today for daily drivers (Winnipeg time). Send the e-Transfer first, then tap Mark paid. Confirm the e-Transfer email with each person before the first payment.</div>
+    </div>
+    <div id="ratings" class="card"></div>
+    <div id="audit" class="card"></div>
+    <div class="card">
+      <strong>Change a restaurant's commission</strong> <span class="mute">(new orders only)</span>
+      <div class="grid">
+        <input id="cid" placeholder="Restaurant ID" inputmode="numeric">
+        <input id="cpct" placeholder="Commission %" inputmode="decimal">
+        <input id="cfree" placeholder="Free months (0)" inputmode="numeric">
+      </div>
+      <button id="cset" style="width:100%">Save commission</button><div id="cerr" class="msg"></div>
+    </div>
+    <div class="card">
+      <strong>Order cap for a restaurant</strong> <span class="mute">(stops new orders while the kitchen has this many open; blank = no cap)</span>
+      <div class="grid"><input id="capid" placeholder="Restaurant ID" inputmode="numeric"><input id="capn" placeholder="Max open orders (e.g. 8)" inputmode="numeric"></div>
+      <button id="capset" style="width:100%">Save cap</button><div id="caperr" class="msg"></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <strong>Add restaurant</strong>
+        <input id="mn" placeholder="Name">
+        <input id="mlat" placeholder="Latitude (e.g. 50.1440)" inputmode="decimal">
+        <input id="mlng" placeholder="Longitude (e.g. -96.8830)" inputmode="decimal">
+        <input id="mph" placeholder="Phone for alerts (+12045551234)">
+        <input id="mown" placeholder="Owner ID (if part of a multi-location owner)" inputmode="numeric">
+        <input id="mc" placeholder="Commission % (default 16)" inputmode="decimal">
+        <input id="mfree" placeholder="Commission-free months (0)" inputmode="numeric">
+        <button id="addM" style="width:100%">Add restaurant</button><div id="merr" class="msg"></div>
+      </div>
+      <div class="card">
+        <strong>Add admin</strong> <span class="mute">(a person who signs in to this page)</span>
+        <input id="adn" placeholder="Name">
+        <button id="addAd" style="width:100%">Add admin</button><div id="aderr" class="msg"></div>
+        <div class="mute">Then use Create login with role Admin and that ID to give them an email and password.</div>
+      </div>
+      <div class="card">
+        <strong>Add owner</strong> <span class="mute">(a franchisee or company with several locations)</span>
+        <input id="on" placeholder="Owner name">
+        <button id="addO" style="width:100%">Add owner</button><div id="owerr" class="msg"></div>
+      </div>
+      <div class="card">
+        <strong>Add driver</strong>
+        <input id="dn" placeholder="Driver name">
+        <input id="dph" placeholder="Driver phone for offer texts (+12045551234)">
+        <button id="addD" style="width:100%">Add driver</button><div id="derr" class="msg"></div>
+      </div>
+      <div class="card">
+        <strong>Create login</strong>
+        <select id="arole"><option value="merchant">Restaurant</option><option value="driver">Driver</option>
+          <option value="owner">Owner (several locations)</option>
+          <option value="admin">Admin</option></select>
+        <input id="aref" placeholder="Restaurant or driver ID" inputmode="numeric">
+        <input id="aem" type="email" placeholder="Email">
+        <input id="apw" type="password" placeholder="Temporary password (8+)" autocomplete="new-password">
+        <button id="addA" style="width:100%">Create login</button><div id="aerr" class="msg"></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+const API = "http://localhost:8000";      // your FastAPI base URL
+const $ = id => document.getElementById(id);
+const money = c => "$" + (c / 100).toFixed(2);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let key = sessionStorage.getItem("drop_admin");
+let atoken = sessionStorage.getItem("drop_admin_token");
+let timer = null;
+
+async function call(path, method = "GET", body) {
+  const r = await fetch(API + path, { method, headers: { "Content-Type": "application/json", ...(atoken ? { Authorization: "Bearer " + atoken } : { "X-Admin-Key": key }) },
+    body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 403 || r.status === 401) { lock(); throw "Please sign in again."; }
+  if (!r.ok) throw typeof j.detail === "string" ? j.detail : "Request failed.";
+  return j;
+}
+const note = (id, text, bad) => { $(id).textContent = text; $(id).className = "msg" + (bad ? " bad" : ""); };
+
+function lock() { key = null; atoken = null; sessionStorage.removeItem("drop_admin"); sessionStorage.removeItem("drop_admin_token"); clearInterval(timer); $("app").classList.add("hide"); $("out").classList.add("hide"); $("gate").classList.remove("hide"); }
+async function unlock() {
+  try {
+    await call("/admin/overview");
+    if (atoken) sessionStorage.setItem("drop_admin_token", atoken); else sessionStorage.setItem("drop_admin", key);
+    $("gate").classList.add("hide"); $("app").classList.remove("hide"); $("out").classList.remove("hide");
+    refresh(); timer = setInterval(refresh, 15000);
+  } catch (e) { note("gerr", e, true); }
+}
+async function refresh() {
+  try {
+    const [o, list] = await Promise.all([call("/admin/overview"), call("/admin/orders")]);
+    $("nDone").textContent = o.delivered_24h.n;
+    $("gross").textContent = money(o.delivered_24h.gross_cents);
+    $("drv").innerHTML = Object.entries(o.drivers).map(([k, v]) => `${esc(k)}: <strong>${v}</strong>`).join("<br>") || "No drivers yet";
+    renderBusy(o.busy);
+    $("attn").innerHTML = o.needs_attention.length
+      ? `<strong class="warn">Needs attention</strong>` + o.needs_attention.map(a =>
+          `<div style="margin-top:6px">Order #${a.id} · ${esc(a.status)} for ${Math.round(a.waiting_s / 60)} min${a.issue ? " · DRIVER REPORTED: " + esc(a.issue) : ""}
+           <button class="no" onclick="cancelOrder(${a.id})">Cancel</button></div>`).join("")
+      : `<strong style="color:var(--green)">Nothing needs attention.</strong>`;
+    $("orders").innerHTML = "<tr><th>#</th><th>Status</th><th>Restaurant</th><th>Driver</th><th>Total</th><th>Zone</th><th></th></tr>" +
+      list.map(r => `<tr><td>${r.id}</td><td>${esc(r.status)}</td><td>${esc(r.merchant)}</td><td>${esc(r.driver || "–")}</td>
+        <td>${money(r.total_cents)}</td><td>${esc(r.zone)}</td>
+        <td>${actions(r)}</td></tr>`).join("");
+    loadPayouts(); loadRatings(); loadAudit();
+  } catch {}
+}
+let lastPayouts = null;
+function ownerTotals(ms) {
+  const t = {};
+  ms.forEach(m => { if (m.owner_name) t[m.owner_name] = (t[m.owner_name] || 0) + m.owed_cents; });
+  const e = Object.entries(t);
+  return e.length ? `<tr><td colspan="7" class="mute">Owner totals due now: ${e.map(([n, v]) => esc(n) + " " + money(v)).join(" · ")}</td></tr>` : "";
+}
+async function loadPayouts() {
+  try {
+    const p = lastPayouts = await call("/admin/payouts"), s = p.last_30_days;
+    $("pnl").textContent = `Last 30 days: ${s.orders} delivered. DROP net (estimate) ${money(s.net_cents)} = delivery and service fees ${money(s.delivery_fees_cents + s.service_fees_cents)} + commission ${money(s.commission_cents)} − driver base pay ${money(s.driver_base_cents)} − Bizz Bucks discounts ${money(s.discounts_cents)} − refunds ${money(s.refunds_cents)} − card fees about ${money(s.est_card_fees_cents)}.`;
+    const btn = (kind, r) => r.owed_cents > 0 ? `<button onclick="markPaid('${kind}',${r.id},'${r.cutoff}')">Mark paid</button>` : "";
+    $("pm").innerHTML = "<tr><th>Restaurant (weekly)</th><th>e-Transfer to</th><th>Orders</th><th>Commission</th><th>Due now</th><th>Accruing</th><th></th></tr>" +
+      (p.merchants.map(m => `<tr><td>${esc(m.name)}${m.owner_name ? ' <span class="mute">(' + esc(m.owner_name) + ')</span>' : ""}</td><td>${esc(m.email || m.owner_email || m.phone || "ask them")}</td><td>${m.orders}</td><td>${money(m.commission_cents)}</td>
+        <td><strong>${money(m.owed_cents)}</strong></td><td class="mute">${money(m.accruing_cents)}</td><td>${btn("merchant", m)}</td></tr>`).join("")
+        || '<tr><td class="mute">No restaurant payouts yet.</td></tr>') + ownerTotals(p.merchants);
+    $("pd").innerHTML = "<tr><th>Driver</th><th>Paid</th><th>e-Transfer to</th><th>Orders</th><th>Base + tips</th><th>Due now</th><th>Accruing</th><th></th></tr>" +
+      (p.drivers.map(d => `<tr><td>${esc(d.name)}</td><td>${esc(d.frequency)}</td><td>${esc(d.email || "ask them")}</td><td>${d.orders}</td>
+        <td>${money(d.base_cents)} + ${money(d.tip_cents)}</td><td><strong>${money(d.owed_cents)}</strong></td>
+        <td class="mute">${money(d.accruing_cents)}</td><td>${btn("driver", d)}</td></tr>`).join("")
+        || '<tr><td class="mute">No driver payouts yet.</td></tr>');
+  } catch {}
+}
+async function markPaid(kind, id, cutoff) {
+  if (!confirm("Mark as paid? Only do this after you have sent the e-Transfer.")) return;
+  try { await call("/admin/payouts/mark-paid", "POST", { kind, id, cutoff }); note("perr", ""); }
+  catch (e) { note("perr", e, true); }
+  loadPayouts();
+}
+$("csv").onclick = () => {
+  if (!lastPayouts) return;
+  const rows = [["type", "id", "name", "pays", "send_to", "orders", "due_dollars"]]
+    .concat(lastPayouts.merchants.filter(m => m.owed_cents > 0).map(m => ["restaurant", m.id, m.name, "weekly", m.email || m.owner_email || m.phone || "", m.orders, (m.owed_cents / 100).toFixed(2)]))
+    .concat(lastPayouts.drivers.filter(d => d.owed_cents > 0).map(d => ["driver", d.id, d.name, d.frequency, d.email || "", d.orders, (d.owed_cents / 100).toFixed(2)]));
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "drop-payouts-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
+};
+$("capset").onclick = async () => {
+  try {
+    const n = parseInt($("capn").value);
+    const r = await call(`/admin/merchants/${parseInt($("capid").value)}/cap`, "POST", { max_active_orders: isNaN(n) ? null : n });
+    note("caperr", r.max_active_orders ? "Cap saved: " + r.max_active_orders : "Cap removed.");
+  } catch (e) { note("caperr", e, true); }
+};
+$("cset").onclick = async () => {
+  try {
+    const pct = parseFloat($("cpct").value);
+    if (isNaN(pct)) throw "Enter a commission percent.";
+    const r = await call(`/admin/merchants/${parseInt($("cid").value)}/commission`, "POST", { commission_pct: pct, free_months: parseInt($("cfree").value) || 0 });
+    note("cerr", `Saved: ${r.commission_pct}%` + (r.free_until ? `, free until ${r.free_until}` : ""));
+  } catch (e) { note("cerr", e, true); }
+};
+async function loadAudit() {
+  try {
+    const r = await call("/admin/audit");
+    $("audit").innerHTML = `<strong>Admin action log</strong> <span class="mute">(latest changes, newest first)</span><div class="scroll" style="max-height:260px;overflow-y:auto"><table>` +
+      r.slice(0, 60).map(x => `<tr><td>${new Date(x.created_at).toLocaleString()}</td><td>${esc(x.admin_name || x.who)}</td><td>${esc(x.method)}</td><td>${esc(x.path)}</td></tr>`).join("") + `</table></div>`;
+  } catch {}
+}
+async function loadRatings() {
+  try {
+    const r = await call("/admin/ratings");
+    const rows = list => list.map(x => `<tr><td>${esc(x.name)}</td><td>${x.rating} ★</td><td>${x.n}</td></tr>`).join("") || '<tr><td class="mute">None yet</td></tr>';
+    $("ratings").innerHTML = `<strong>Ratings</strong><div class="grid"><div><div class="mute">Drivers (lowest first)</div><table>${rows(r.drivers)}</table></div>
+      <div><div class="mute">Restaurants (lowest first)</div><table>${rows(r.merchants)}</table></div></div>`
+      + (r.low.length ? `<div class="mute" style="margin-top:8px">Low ratings (2 or below)</div>` + r.low.map(l => `<div>Order #${l.order_id}: driver ${l.driver_stars ?? "–"}, restaurant ${l.restaurant_stars ?? "–"}${l.comment ? " · “" + esc(l.comment) + "”" : ""}</div>`).join("") : "");
+  } catch {}
+}
+function renderBusy(b) {
+  $("busycard").innerHTML = `<strong style="color:${b.is_busy ? "var(--warn)" : "var(--green)"}">Busy mode: ${b.is_busy ? "ON" : "off"}</strong>
+    <div class="mute">${b.active_orders} orders in progress. Turns on above ${b.turns_on_above}, off at ${b.turns_off_at_or_below} or fewer. Setting: ${esc(b.override)}.</div>
+    <div style="margin-top:8px"><button class="no" onclick="setBusy('auto')">Auto</button> <button class="no" onclick="setBusy('on')">Force on</button> <button class="no" onclick="setBusy('off')">Force off</button></div>`;
+}
+async function setBusy(mode) { try { await call("/admin/busy", "POST", { mode }); } catch (e) { note("oerr", e, true); } refresh(); }
+function actions(r) {
+  if (r.status === "cancelled") return "";
+  const refund = `<button class="no" onclick="refundOrder(${r.id})">Refund</button>`;
+  if (r.status === "delivered") return refund;
+  return (r.status === "assigned" ? `<button class="no" onclick="reassignOrder(${r.id})">Reassign</button> ` : "")
+    + `<button class="no" onclick="cancelOrder(${r.id})">Cancel</button> ` + (["dispatching", "assigned", "picked_up"].includes(r.status) ? refund : "");
+}
+async function refundOrder(id) {
+  const amt = parseFloat(prompt("Refund how many dollars for order #" + id + "?"));
+  if (!(amt > 0)) return;
+  const reason = prompt("Reason (kept in the record):"); if (!reason) return;
+  try { await call(`/admin/orders/${id}/refund`, "POST", { amount_cents: Math.round(amt * 100), reason }); note("oerr", "Refunded " + money(Math.round(amt * 100))); }
+  catch (e) { note("oerr", e, true); }
+  refresh();
+}
+async function reassignOrder(id) {
+  if (!confirm(`Take order #${id} from its driver and offer it to the next closest driver?`)) return;
+  try { await call(`/admin/orders/${id}/reassign`, "POST"); note("oerr", ""); } catch (e) { note("oerr", e, true); }
+  refresh();
+}
+async function cancelOrder(id) {
+  if (!confirm(`Cancel order #${id}? The customer will be refunded or released.`)) return;
+  try { await call(`/admin/orders/${id}/cancel`, "POST"); note("oerr", ""); } catch (e) { note("oerr", e, true); }
+  refresh();
+}
+
+$("enter").onclick = () => { atoken = null; key = $("key").value.trim(); unlock(); };
+$("alogin").onclick = async () => {
+  try {
+    const r = await fetch(API + "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: $("aem").value, password: $("apw").value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw typeof j.detail === "string" ? j.detail : "Sign-in failed.";
+    if (j.role !== "admin") throw "That login is not an admin account.";
+    key = null; atoken = j.token; unlock();
+  } catch (e) { note("gerr", e, true); }
+};
+$("out").onclick = lock;
+$("addM").onclick = async () => {
+  try {
+    const r = await call("/admin/merchants", "POST", { name: $("mn").value, lat: parseFloat($("mlat").value),
+      lng: parseFloat($("mlng").value), phone: $("mph").value.trim() || null, owner_id: parseInt($("mown").value) || null,
+      commission_pct: $("mc").value === "" ? 16 : parseFloat($("mc").value), free_months: parseInt($("mfree").value) || 0 });
+    note("merr", "Added. Restaurant ID " + r.merchant_id);
+  } catch (e) { note("merr", e, true); }
+};
+$("addAd").onclick = async () => {
+  try { const r = await call("/admin/admins", "POST", { name: $("adn").value }); note("aderr", "Added. Admin ID " + r.admin_id); }
+  catch (e) { note("aderr", e, true); }
+};
+$("addO").onclick = async () => {
+  try { const r = await call("/admin/owners", "POST", { name: $("on").value }); note("owerr", "Added. Owner ID " + r.owner_id); }
+  catch (e) { note("owerr", e, true); }
+};
+$("addD").onclick = async () => {
+  try { const r = await call("/admin/drivers", "POST", { name: $("dn").value, phone: $("dph").value.trim() || null }); note("derr", "Added. Driver ID " + r.driver_id); }
+  catch (e) { note("derr", e, true); }
+};
+$("addA").onclick = async () => {
+  try {
+    await call("/admin/accounts", "POST", { role: $("arole").value, ref_id: parseInt($("aref").value), email: $("aem").value, password: $("apw").value });
+    note("aerr", "Login created.");
+  } catch (e) { note("aerr", e, true); }
+};
+if (key || atoken) unlock();
+</script>
+</body>
+</html>

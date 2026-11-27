@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DROP Restaurant</title>
+<style>
+  :root { --bg:#f6f7f5; --card:#fff; --ink:#1b1f1d; --mute:#667; --brand:#0b5d3b; --warn:#b3261e; --line:#dde2dd; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#121513; --card:#1b201d; --ink:#eef2ee; --mute:#9aa59d; --brand:#3fb27f; --warn:#ff8a80; --line:#2c342f; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:18px/1.4 system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--brand); color:#fff; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; font-weight:700; }
+  main { padding:16px; max-width:640px; margin:auto; }
+  .card { background:var(--card); border:2px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; }
+  .card.new { border-color:var(--warn); animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 6px color-mix(in srgb, var(--warn) 30%, transparent); } }
+  .row { display:flex; gap:10px; margin-top:12px; }
+  .row button { flex:1; }
+  button, input { padding:14px; border:0; border-radius:8px; font:inherit; font-weight:700; }
+  button { background:var(--brand); color:#fff; cursor:pointer; }
+  button.no { background:var(--card); color:var(--warn); border:2px solid var(--warn); }
+  input { border:1px solid var(--line); background:var(--bg); color:var(--ink); width:90px; }
+  .mute { color:var(--mute); font-size:.9rem; }
+  .tag { display:inline-block; padding:2px 10px; border-radius:99px; border:1px solid var(--line); font-size:.85rem; }
+  #start { width:100%; }
+  .hide { display:none; }
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  /* DROP brand: near-black, cyan-to-blue gradient, green accent (from the logo) */
+  :root { --bg:#070b10; --card:#11171f; --ink:#f4f8fb; --mute:#8a9aab; --brand:#19b8ff; --warn:#ff6b6b; --line:#212c38; --green:#5df06a; color-scheme:dark; }
+  header { background:#070b10 !important; color:var(--ink); border-bottom:1px solid var(--line); }
+  header img { height:32px; width:32px; vertical-align:middle; margin-right:8px; }
+  button { background:linear-gradient(135deg,#19b8ff,#2563eb); color:#fff; }
+  button.alt { background:var(--card); color:var(--ink); }
+  button.no { background:var(--card); color:var(--warn); }
+  .big { color:var(--green); }
+</style>
+<meta name="theme-color" content="#070b10">
+</head>
+<body>
+<header><span><img src="icon-192.png" alt=""> DROP · Restaurant Orders</span><button id="swloc" class="alt hide" style="padding:6px 10px">Switch location</button> <button id="out" class="no hide" style="padding:6px 10px">Log out</button></header>
+<main>
+  <div id="busybar" class="hide" style="background:#3a2a05;border:1px solid #f2b705;color:#ffd666;padding:10px 14px;border-radius:10px;margin-bottom:12px;font-weight:600"></div>
+  <button id="pushbtn" class="alt hide" style="width:100%;margin-bottom:12px">Turn on order alerts on this device</button>
+  <div id="login" class="card">
+    <strong>Restaurant sign-in</strong>
+    <input id="em" type="email" placeholder="Email" style="width:100%;margin:8px 0">
+    <input id="pw" type="password" placeholder="Password" style="width:100%;margin:0 0 8px">
+    <button id="sin" style="width:100%">Log in</button>
+    <a href="#" id="forgot" style="display:block;margin-top:10px;color:var(--brand);font-size:.9rem">Forgot password?</a>
+    <div class="mute" id="lerr" style="margin-top:8px;color:var(--warn)"></div>
+  </div>
+  <button id="start" class="hide">Tap to start (turns on the new-order alarm)</button>
+  <div id="locs" class="card hide"><strong>Choose a location</strong><div id="loclist"></div></div>
+  <div id="list"></div>
+  <div id="mm" class="card hide">
+    <strong>Menu</strong>
+    <button id="openTog" class="alt" style="width:100%;margin:10px 0"></button>
+    <div class="row" style="margin-bottom:6px"><button class="alt" onclick="pauseOrders(10)">Pause 10 min</button><button class="alt" onclick="pauseOrders(30)">Pause 30 min</button><button class="alt" onclick="pauseOrders(0)">Resume</button></div>
+    <div class="mute" id="pausenote"></div>
+    <details style="margin-top:10px"><summary><b>Opening hours</b> <span class="mute" id="hoursnote"></span></summary>
+      <div id="hoursgrid" style="margin-top:8px"></div>
+      <button id="hoursave" style="width:100%">Save hours</button>
+      <button id="hoursclear" class="alt" style="width:100%;margin-top:6px">Clear schedule (always open)</button>
+      <div class="mute" id="hourserr"></div></details>
+    <div id="mlist" style="max-height:420px;overflow-y:auto"></div>
+    <input id="mcat" placeholder="Category (e.g. Burgers)" style="width:100%;margin:8px 0 6px">
+    <input id="mn" placeholder="Item name" style="width:100%;margin:0 0 6px">
+    <input id="md" placeholder="Description (optional)" style="width:100%;margin-bottom:6px">
+    <input id="mp" placeholder="Price, e.g. 12.50" inputmode="decimal" style="width:100%;margin-bottom:8px">
+    <button id="madd" style="width:100%">Add item</button>
+    <div class="mute" id="merr"></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <strong>Import a whole menu</strong>
+    <div class="mute">One item per line: category, name, price, description. An item with the same category and name is updated.</div>
+    <textarea id="mcsv" rows="5" placeholder="Burgers, Classic Burger, 12.99, Beef patty" style="width:100%;margin:8px 0;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit"></textarea>
+    <button id="mimp" style="width:100%">Import</button><div class="mute" id="mierr"></div>
+    <div style="margin-top:14px"><hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+      <strong>Options (sizes, drink choices, "no pickles")</strong>
+      <div class="mute">One choice per line: group, min, max, option, price, applies_to. applies_to is a category name or item:Item Name, separated by |. Import the menu first.</div>
+      <textarea id="ocsv" rows="5" placeholder="Make it your way, 0, 6, No pickles, 0.00, Burgers &amp; Sandwiches" style="width:100%;margin:8px 0;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit"></textarea>
+      <button id="oimp" style="width:100%">Import options</button><div class="mute" id="oierr"></div>
+      <div id="olist" style="max-height:300px;overflow-y:auto;margin-top:8px"></div></div>
+    <div id="copybox" class="hide" style="margin-top:14px"><hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+      <strong>Copy this menu to another location</strong>
+      <select id="copyto" style="width:100%;margin:8px 0;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit"></select>
+      <button id="copybtn" style="width:100%">Copy menu</button><div class="mute" id="copyerr"></div></div>
+  </div>
+</main>
+<script>
+const API = "http://localhost:8000";    // your FastAPI base URL
+let token = sessionStorage.getItem("drop_token");
+let ownerToken = sessionStorage.getItem("drop_owner");
+const H = () => ({ "Content-Type": "application/json", Authorization: "Bearer " + token });
+const claims = () => JSON.parse(atob(token.split(".")[1]));
+async function signIn() {
+  const r = await fetch(API + "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: document.getElementById("em").value, password: document.getElementById("pw").value }) });
+  const j = await r.json().catch(() => ({}));
+  const err = document.getElementById("lerr");
+  if (!r.ok) { err.textContent = typeof j.detail === "string" ? j.detail : "Login failed."; return; }
+  if (j.role === "owner") { ownerToken = j.token; sessionStorage.setItem("drop_owner", ownerToken); return showLocations(); }
+  if (j.role !== "merchant") { err.textContent = "This is not a restaurant account."; return; }
+  token = j.token; sessionStorage.setItem("drop_token", token); enter();
+}
+let wasBusy = false;
+const optLine = i => `${i.qty}× ${esc(i.name)}` + (i.options && i.options.length ? " (" + i.options.map(o => esc(o.name)).join(", ") + ")" : "");
+const b64ToU8 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const canPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+async function enablePush(silent) {
+  try {
+    if (!canPush()) { if (!silent) alert("This browser cannot receive notifications. On an iPad or iPhone, add DROP to the Home Screen first."); return; }
+    const cfg = await (await fetch(API + "/config")).json();
+    if (!cfg.vapid_public) { if (!silent) alert("Notifications are not set up yet."); return; }
+    if ((await Notification.requestPermission()) !== "granted") return;
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(cfg.vapid_public) });
+    await fetch(API + "/push/subscribe", { method: "POST", headers: H(), body: JSON.stringify(sub.toJSON()) });
+    document.getElementById("pushbtn").classList.add("hide"); if (!silent) alert("Order alerts are on for this device.");
+  } catch (e) { if (!silent) alert("Could not turn on alerts."); }
+}
+function pushInit() {
+  if (!canPush()) return;
+  if (Notification.permission === "granted") enablePush(true); else if (Notification.permission !== "denied") document.getElementById("pushbtn").classList.remove("hide");
+}
+document.getElementById("pushbtn").onclick = () => enablePush(false);
+async function loadStatus() {
+  try {
+    const s = await (await fetch(API + "/status")).json();
+    const bar = document.getElementById("busybar"), msg = s.busy ? (s.messages.merchant || "") : "";
+    bar.textContent = msg; bar.classList.toggle("hide", !msg);
+    if (s.busy && !wasBusy) { beep(); setTimeout(beep, 400); setTimeout(beep, 800); }
+    wasBusy = s.busy;
+  } catch {}
+}
+async function pauseOrders(mins) { await mapi("/merchant/pause", "POST", { minutes: mins }); loadMenu(); }
+async function showLocations() {
+  const r = await fetch(API + "/owner/locations", { headers: { Authorization: "Bearer " + ownerToken } });
+  if (r.status === 401) return logout();
+  const locs = await r.json();
+  token = null; sessionStorage.removeItem("drop_token");
+  for (const id of ["login", "mm", "start"]) document.getElementById(id).classList.add("hide");
+  document.getElementById("list").innerHTML = ""; document.getElementById("out").classList.remove("hide");
+  document.getElementById("locs").classList.remove("hide");
+  document.getElementById("loclist").innerHTML = locs.map(l => `<button class="alt" style="width:100%;margin:6px 0" onclick="pickLocation(${l.id})">${esc(l.name)}${l.is_open ? "" : " (closed)"}</button>`).join("") || "<p>No locations yet. Ask DROP to add them.</p>";
+}
+async function pickLocation(id) {
+  const r = await fetch(API + "/owner/switch/" + id, { method: "POST", headers: { Authorization: "Bearer " + ownerToken } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return;
+  token = j.token; sessionStorage.setItem("drop_token", token); enter();
+}
+function enter() {
+  document.getElementById("locs").classList.add("hide"); document.getElementById("swloc").classList.toggle("hide", !ownerToken);
+  loadStatus(); if (!window.__st) window.__st = setInterval(loadStatus, 10000);
+  pushInit();
+  document.getElementById("mm").classList.remove("hide"); loadMenu();
+  document.getElementById("login").classList.add("hide");
+  document.getElementById("out").classList.remove("hide");
+  document.getElementById("start").classList.remove("hide");
+}
+function logout() { token = null; ownerToken = null; sessionStorage.removeItem("drop_token"); sessionStorage.removeItem("drop_owner"); location.reload(); }
+function boot() {
+  document.getElementById("sin").onclick = signIn; document.getElementById("out").onclick = logout;
+  document.getElementById("swloc").onclick = showLocations;
+  document.getElementById("forgot").onclick = async e => {
+    e.preventDefault();
+    const em = document.getElementById("em").value.trim(), err = document.getElementById("lerr");
+    if (!em) { err.textContent = "Enter your email first."; return; }
+    await fetch(API + "/auth/forgot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: em }) });
+    err.textContent = "If that email has an account, a reset link is on its way.";
+  };
+  if (token) { try { claims(); enter(); } catch { logout(); } } else if (ownerToken) showLocations();
+}
+const $ = id => document.getElementById(id);
+const money = c => "$" + (c / 100).toFixed(2);
+let ctx = null, alarm = null;
+
+// Browsers only allow sound after a tap, so the start button unlocks it.
+$("start").onclick = () => { ctx = new (window.AudioContext || window.webkitAudioContext)(); $("start").style.display = "none"; load(); };
+function beep() {
+  if (!ctx) return;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = 880; g.gain.value = 0.25; o.connect(g); g.connect(ctx.destination);
+  o.start(); o.stop(ctx.currentTime + 0.25);
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let isOpen = true;
+async function mapi(path, method = "GET", body) {
+  const r = await fetch(API + path, { method, headers: H(), body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) return logout();
+  return r.json();
+}
+async function loadMenu() {
+  const d = await mapi("/merchant/menu"); if (!d) return;
+  isOpen = d.is_open;
+  document.getElementById("pausenote").textContent = d.paused_until ? "Paused until " + new Date(d.paused_until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ". Customers see you as busy." : "";
+  $("openTog").textContent = isOpen ? "Open for orders · tap to close" : "CLOSED · tap to open";
+  const todo = d.items.filter(i => !i.price_confirmed), done = d.items.filter(i => i.price_confirmed);
+  const hrs = i => i.available_from ? ` · ${i.available_from}-${i.available_until}` : "";
+  $("mlist").innerHTML = (todo.length ? `<div class="card" style="border-color:var(--warn)"><b>${todo.length} items need a price check</b>
+      <div class="mute">Customers cannot see these yet. Type the price from your in-store menu and press Confirm.</div>
+      <button class="alt" style="width:100%;margin:8px 0 0" onclick="confirmAll()">Every listed price is correct: confirm all</button></div>`
+      + todo.map(i => `<div class="row" style="align-items:center;margin:8px 0"><div style="flex:3">${esc(i.category)} · ${esc(i.name)}${hrs(i)}</div>
+        <input id="cp${i.id}" value="${i.price_cents ? (i.price_cents / 100).toFixed(2) : ""}" placeholder="0.00" inputmode="decimal" style="width:80px">
+        <button onclick="confirmItem(${i.id})">Confirm</button></div>`).join("") : "")
+    + done.map(i => `<div class="row" style="align-items:center;margin:8px 0">
+      <div style="flex:3">${esc(i.category)} · ${esc(i.name)} · ${money(i.price_cents)}${hrs(i)}</div>
+      <button class="alt" onclick="itemPhoto(${i.id})">${i.has_photo ? "Change photo" : "Photo"}</button>
+      <button class="${i.is_available ? "" : "no"}" onclick="toggleItem(${i.id})">${i.is_available ? "Available" : "Sold out"}</button></div>`).join("");
+  loadCopyTargets(); loadOptions(); loadHours();
+}
+function pickImage(maxDim, quality, camera) {
+  return new Promise(resolve => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; if (camera) inp.capture = "environment";
+    inp.onchange = () => {
+      const f = inp.files[0]; if (!f) return resolve(null);
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, maxDim / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); resolve(cv.toDataURL("image/jpeg", quality));
+      };
+      img.src = URL.createObjectURL(f);
+    };
+    inp.click();
+  });
+}
+async function itemPhoto(id) {
+  const img = await pickImage(600, 0.75, false); if (!img) return;
+  const r = await mapi(`/merchant/menu/${id}/photo`, "POST", { image: img });
+  $("merr").textContent = r && r.saved ? "" : (r && typeof r.detail === "string" ? r.detail : "Could not save the photo.");
+  loadMenu();
+}
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+async function loadHours() {
+  const h = await mapi("/merchant/hours"); if (!h || h.days === undefined) return;
+  const by = {}; h.days.forEach(d => by[d.dow] = d);
+  $("hoursnote").textContent = h.always_open ? "(always open)" : "(scheduled)";
+  $("hoursgrid").innerHTML = DAYS.map((n, i) => { const d = by[i]; return `<div class="row" style="align-items:center;margin:4px 0"><div style="flex:2">${n}</div>
+    <label style="flex:1;display:flex;gap:4px;align-items:center"><input type="checkbox" id="hc${i}" style="width:auto" ${h.always_open || d ? "" : "checked"}>Closed</label>
+    <input type="time" id="ho${i}" value="${d ? d.open : "09:00"}" style="width:110px"><input type="time" id="hl${i}" value="${d ? d.close : "21:00"}" style="width:110px"></div>`; }).join("");
+}
+$("hoursave").onclick = async () => {
+  const days = DAYS.map((n, i) => ({ dow: i, closed: $("hc" + i).checked, open: $("ho" + i).value, close: $("hl" + i).value }));
+  const r = await mapi("/merchant/hours", "PUT", { days });
+  $("hourserr").textContent = r && r.saved !== undefined ? "Saved." : (r && typeof r.detail === "string" ? r.detail : "Could not save."); loadHours();
+};
+$("hoursclear").onclick = async () => { await mapi("/merchant/hours", "PUT", { days: [] }); $("hourserr").textContent = "Cleared. You are always open."; loadHours(); };
+async function loadOptions() {
+  const gs = await mapi("/merchant/options"); if (!Array.isArray(gs)) return;
+  $("olist").innerHTML = gs.map(g => `<div class="card"><b>${esc(g.name)}</b> <span class="mute">choose ${g.min}${g.max !== g.min ? " to " + g.max : ""} · on ${g.items} items</span>
+    <button class="no" style="float:right;padding:2px 8px" onclick="delOptionGroup(${g.id})">Delete</button>
+    ${g.options.map(o => `<div class="row" style="align-items:center;margin:6px 0"><div style="flex:3">${esc(o.name)}${o.price_cents ? " (" + (o.price_cents > 0 ? "+" : "−") + money(Math.abs(o.price_cents)) + ")" : ""}</div>
+      <button class="${o.is_available ? "" : "no"}" onclick="toggleOption(${o.id})">${o.is_available ? "Available" : "Sold out"}</button></div>`).join("")}</div>`).join("") || '<div class="mute">No options yet.</div>';
+}
+async function toggleOption(id) { await mapi(`/merchant/options/${id}/toggle`, "POST"); loadOptions(); }
+async function delOptionGroup(id) { if (!confirm("Delete this whole option group?")) return; await mapi(`/merchant/options/group/${id}`, "DELETE"); loadOptions(); }
+$("oimp").onclick = async () => {
+  const r = await mapi("/merchant/options/import", "POST", { text: $("ocsv").value });
+  $("oierr").textContent = r && r.groups !== undefined ? `${r.groups} groups, ${r.options} choices, linked to ${r.links} items.` + (r.warnings.length ? " Notes: " + r.warnings.join("; ") : "") + (r.errors.length ? " Problems: " + r.errors.join("; ") : "")
+    : (r && typeof r.detail === "string" ? r.detail : "Import failed.");
+  if (r && r.groups !== undefined) { $("ocsv").value = ""; loadOptions(); }
+};
+async function confirmItem(id) {
+  const p = parseFloat(document.getElementById("cp" + id).value);
+  if (!(p > 0)) { $("merr").textContent = "Enter the price from your in-store menu."; return; }
+  const r = await mapi(`/merchant/menu/${id}/confirm`, "POST", { price_cents: Math.round(p * 100) });
+  $("merr").textContent = r && r.ok ? "" : "Could not confirm that item."; loadMenu();
+}
+async function confirmAll() {
+  if (!confirm("Only press OK if every price listed matches your in-store menu. Items still at $0.00 stay hidden.")) return;
+  const r = await mapi("/merchant/menu/confirm-all", "POST");
+  $("merr").textContent = r && r.confirmed !== undefined ? `Confirmed ${r.confirmed}. ${r.still_need_a_price} still need a price.` : "Could not confirm.";
+  loadMenu();
+}
+async function loadCopyTargets() {
+  const box = $("copybox");
+  if (!ownerToken) { box.classList.add("hide"); return; }
+  const r = await fetch(API + "/owner/locations", { headers: { Authorization: "Bearer " + ownerToken } });
+  if (!r.ok) return;
+  const me = claims().ref, others = (await r.json()).filter(l => l.id !== me);
+  $("copyto").innerHTML = others.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join("");
+  box.classList.toggle("hide", !others.length);
+}
+$("copybtn").onclick = async () => {
+  const r = await fetch(API + "/owner/copy-menu", { method: "POST", headers: { Authorization: "Bearer " + ownerToken, "Content-Type": "application/json" },
+    body: JSON.stringify({ from_id: claims().ref, to_id: +$("copyto").value }) });
+  const j = await r.json().catch(() => ({}));
+  $("copyerr").textContent = r.ok ? `Copied ${j.copied} items. Drafts stay drafts and need a price check at the other location.` : (typeof j.detail === "string" ? j.detail : "Could not copy.");
+};
+async function toggleItem(id) { await mapi(`/merchant/menu/${id}/toggle`, "POST"); loadMenu(); }
+$("openTog").onclick = async () => { await mapi("/merchant/open", "POST", { is_open: !isOpen }); loadMenu(); };
+$("mimp").onclick = async () => {
+  const r = await mapi("/merchant/menu/import", "POST", { text: $("mcsv").value });
+  $("mierr").textContent = r && r.added !== undefined ? `Added ${r.added}, updated ${r.updated}.` + (r.errors.length ? " Problems: " + r.errors.join("; ") : "")
+    : (r && typeof r.detail === "string" ? r.detail : "Import failed.");
+  if (r && r.added !== undefined) { $("mcsv").value = ""; loadMenu(); }
+};
+$("madd").onclick = async () => {
+  const cents = Math.round(parseFloat($("mp").value) * 100);
+  if (!$("mn").value.trim() || !(cents >= 0)) { $("merr").textContent = "Enter a name and a price."; return; }
+  const r = await mapi("/merchant/menu", "POST", { name: $("mn").value, description: $("md").value, price_cents: cents, category: $("mcat").value.trim() || "Menu" });
+  $("merr").textContent = r && r.id ? "" : "Could not add item.";
+  $("mn").value = $("md").value = $("mp").value = ""; loadMenu();
+};
+async function act(id, what) {
+  await fetch(`${API}/merchants/orders/${id}/${what}`, { method: "POST", headers: H() });
+  load();
+}
+async function load() {
+  try {
+    const resp = await fetch(`${API}/merchants/${claims().ref}/orders`, { headers: H() });
+    if (resp.status === 401) return logout();
+    const rows = await resp.json();
+    const pending = rows.filter(r => r.status === "pending_merchant");
+    // Keep ringing every 3s until every new order is accepted or rejected
+    clearInterval(alarm);
+    if (pending.length) alarm = setInterval(beep, 3000);
+    $("list").innerHTML = rows.map(r => r.status === "pending_merchant" ? `
+      <div class="card new">
+        <strong>NEW ORDER #${r.id}</strong> · ${money(r.subtotal_cents)}
+        <div style="margin-top:8px">${(r.items || []).map(optLine).join("<br>")}</div>
+        ${r.kitchen_notes ? `<div style="margin-top:6px;color:var(--warn);font-weight:700">Note: ${esc(r.kitchen_notes)}</div>` : ""}
+        <div class="mute">Auto-cancels in ${Math.max(0, Math.floor(r.seconds_left / 60))}:${String(Math.max(0, r.seconds_left % 60)).padStart(2, "0")}</div>
+        <div class="row"><button onclick="act(${r.id},'accept')">ACCEPT</button>
+        <button class="no" onclick="act(${r.id},'reject')">REJECT</button></div>
+      </div>` : `
+      <div class="card">Order #${r.id} · ${money(r.subtotal_cents)}
+        <span class="tag">${{dispatching:"finding driver", assigned:"driver assigned", picked_up:"picked up"}[r.status]}</span>
+        <div class="mute" style="margin-top:6px">${(r.items || []).map(optLine).join(", ")}</div>
+        ${r.status === "picked_up" ? "" : r.ready ? '<div class="tag" style="margin-top:8px">Marked ready ✓</div>'
+          : `<button style="width:100%;margin-top:10px" onclick="act(${r.id},'ready')">FOOD IS READY</button>`}</div>`
+    ).join("") || '<p class="mute">No active orders.</p>';
+  } catch { $("list").innerHTML = '<p class="mute">Connection lost. Retrying...</p>'; }
+}
+setInterval(() => ctx && load(), 4000);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+boot();
+</script>
+</body>
+</html>
